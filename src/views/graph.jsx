@@ -210,8 +210,6 @@ function EntityAiDecision({ capital, connections, name }) {
 }
 
 function EntityTenderIntelligence({ info, name }) {
-  const queryTarget = name || "";
-  const tobidSearchUrl = `https://tobid.tw/?q=${encodeURIComponent(queryTarget)}`;
   const tenderIntelUrl = taiwanTenderCompanyUrl({ id: info?.id, name });
   const [intel, setIntel] = useState(null);
   const [intelState, setIntelState] = useState("idle");
@@ -311,8 +309,8 @@ function EntityTenderIntelligence({ info, name }) {
       {intelState !== "ready" && intelState !== "loading" && (
         <p className="text-sm leading-snug text-muted-foreground">
           {intelState === "empty"
-            ? "近期統計分片尚無此公司決標紀錄，可透過 ToBid 或台灣標案平台追蹤。"
-            : "查詢歷年政府投標得標金額、主要承辦機關、同場競爭對手與底價分析。"}
+            ? "近期統計分片尚無此公司決標紀錄，可前往台灣標案平台追蹤公開招標與得標紀錄。"
+            : "查詢政府投標得標金額、主要承辦機關、同場競爭對手與底價落點分析。"}
         </p>
       )}
 
@@ -324,19 +322,8 @@ function EntityTenderIntelligence({ info, name }) {
           rel="noreferrer"
           target="_blank"
         >
-          <span>{intelState === "ready" ? "完整競爭情報與逐案明細" : "台灣標案勝率分析"}</span>
+          <span>{intelState === "ready" ? "完整競爭情報與逐案明細" : "台灣標案平台查詢"}</span>
           <ExternalLink className="size-3.5" />
-        </a>
-
-        <a
-          aria-label={`在 ToBid 查詢 ${name} 的政府標案紀錄`}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2.5 py-1.5 text-sm font-medium text-foreground shadow-xs transition hover:border-border hover:bg-muted"
-          href={tobidSearchUrl}
-          rel="noreferrer"
-          target="_blank"
-        >
-          <span>ToBid 歷年資料</span>
-          <ExternalLink className="size-3.5 text-muted-foreground" />
         </a>
 
         {info?.id && (

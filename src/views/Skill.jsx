@@ -114,13 +114,16 @@ function Skill() {
   };
 
   const copyCmd = async () => {
-    await navigator.clipboard.writeText("claude mcp add --transport http tobid https://api.tobid.tw/mcp");
+    await navigator.clipboard.writeText(
+      "curl -s https://raw.githubusercontent.com/tbdavid2019/pcc-actions-probe/main/data/intel/summary.json | jq .",
+    );
     setCopiedCmd(true);
     window.setTimeout(() => setCopiedCmd(false), 1800);
   };
 
   const copyPrompt = async () => {
-    const promptText = "請先透過 taiwan-company-network 查出目標企業的核心上下游子公司與關聯企業，接著使用 tobid MCP 的 vendor_report 與 vendor_compliance，分析這些關聯企業近年的政府標案得標總額、主要承辦部會，並檢查是否有任何採購法停權紀錄。";
+    const promptText =
+      "請先透過 taiwan-company-network 查出目標企業的 8 碼統編與核心上下游關聯企業，接著讀取 pcc-actions-probe 分片 API（by_id/<統編前兩碼>.json），分析各關聯企業近年的政府標案勝率、單一投標率、得標總額、底價落點與同場競標對手。";
     await navigator.clipboard.writeText(promptText);
     setCopiedPrompt(true);
     window.setTimeout(() => setCopiedPrompt(false), 1800);
@@ -316,38 +319,38 @@ function Skill() {
         </CardContent>
       </Card>
 
-      {/* Ecosystem Partner Section: ToBid MCP */}
+      {/* Ecosystem Partner Section: Taiwan Tender & PCC Open Intel */}
       <Card className="overflow-hidden border-border/80">
         <CardHeader className="border-b border-border/70 bg-muted/20 px-5 py-5 sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
                 <Landmark className="size-4 text-[#2f7d6d]" />
-                <CardTitle className="text-base">生態夥伴聯動：ToBid 政府標案 MCP</CardTitle>
+                <CardTitle className="text-base">生態夥伴聯動：台灣政府標案情報 (`taiwan-tender`)</CardTitle>
                 <Badge className="font-mono text-base" variant="secondary">
-                  Streamable HTTP / Free
+                  Open JSON / Free
                 </Badge>
               </div>
               <p className="mt-1 text-base text-muted-foreground">
-                結合臺灣公開政府標案數據庫{" "}
+                結合完全開源免登入之政府電子採購網累積倉儲{" "}
                 <a
                   className="inline-flex items-center gap-0.5 text-primary underline underline-offset-4"
-                  href="https://tobid.tw/guide/mcp"
+                  href="https://tbdavid2019.github.io/taiwan-tender/"
                   rel="noreferrer"
                   target="_blank"
                 >
-                  ToBid (1,400 萬筆標案) <ExternalLink className="size-3" />
+                  台灣標案平台 (taiwan-tender) <ExternalLink className="size-3" />
                 </a>
-                ，讓 AI 代理同時具備「企業集團股權結構」與「公部門採購得標情報」的全方位調查能力。
+                ，讓 AI 代理同時具備「企業集團股權結構」與「招標商機、勝率與競標對手」之全方位調查能力。
               </p>
             </div>
             <a
               className="inline-flex items-center gap-1.5 text-base font-medium text-muted-foreground hover:text-foreground"
-              href="https://tobid.tw/guide/mcp"
+              href="https://github.com/tbdavid2019/pcc-actions-probe"
               rel="noreferrer"
               target="_blank"
             >
-              ToBid MCP 設定指引 <ExternalLink className="size-3" />
+              pcc-actions-probe 資料源 <ExternalLink className="size-3" />
             </a>
           </div>
         </CardHeader>
@@ -357,41 +360,41 @@ function Skill() {
             <div className="rounded-xl border border-border/70 bg-card p-4">
               <div className="flex items-center gap-2 font-semibold text-foreground text-base">
                 <Building2 className="size-4 text-primary" />
-                <span>集團穿透 × 標案版圖</span>
+                <span>集團穿透 × 標案勝率</span>
               </div>
               <p className="mt-2 text-base leading-6 text-muted-foreground">
-                先由本專案解析集團旗艦核心與子公司群，再透過 ToBid <code>vendor_report</code> 查閱各子公司的歷年得標總額與常客部會。
+                先由本專案取得企業 8 碼統一編號，再依前兩碼查詢 <code>by_id/&lt;prefix&gt;.json</code> 查閱該企業與關聯子公司的得標率與累計金額。
               </p>
             </div>
 
             <div className="rounded-xl border border-border/70 bg-card p-4">
               <div className="flex items-center gap-2 font-semibold text-foreground text-base">
                 <Sparkles className="size-4 text-amber-500" />
-                <span>同業競標 × 底價分析</span>
+                <span>同業競標 × 底價落點</span>
               </div>
               <p className="mt-2 text-base leading-6 text-muted-foreground">
-                分析合資企業與同業實體時，利用 ToBid <code>compare_vendors</code> 與 <code>price_analysis</code> 深入同場對抗紀錄與真實底價落點。
+                直接取得同場競標對手對戰勝率、在哪些機關輸給誰、未得標原因，以及得標金額相對公開底價之百分比落點。
               </p>
             </div>
 
             <div className="rounded-xl border border-border/70 bg-card p-4">
               <div className="flex items-center gap-2 font-semibold text-foreground text-base">
                 <ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400" />
-                <span>法規合規 × 101 條停權</span>
+                <span>招標公告 × 跨日商機</span>
               </div>
               <p className="mt-2 text-base leading-6 text-muted-foreground">
-                穿透複雜股權關聯，同步利用 ToBid <code>vendor_compliance</code> 檢驗各節點是否有政府採購法第 101 條拒絕往來或停權紀錄。
+                透過 <code>open_tenders.json.gz</code> 與每日自動更新之 <code>.jsonl.gz</code>，免驗證碼即可即時過濾最新工程、財物與勞務招標商機。
               </p>
             </div>
           </div>
 
-          {/* Claude Code MCP Command Box */}
+          {/* Open API Command Box */}
           <div className="rounded-xl border border-border/80 bg-slate-950 p-4 text-slate-100">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <Terminal className="size-4 text-emerald-400" />
                 <span className="text-base font-semibold uppercase tracking-wider text-slate-300">
-                  Claude Code / AI Client 終端機設定命令
+                  免認證靜態分片 JSON API 範例
                 </span>
               </div>
               <Button
@@ -405,10 +408,10 @@ function Skill() {
               </Button>
             </div>
             <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900/90 p-3 font-mono text-base text-emerald-300">
-              <code>claude mcp add --transport http tobid https://api.tobid.tw/mcp</code>
+              <code>curl -s https://raw.githubusercontent.com/tbdavid2019/pcc-actions-probe/main/data/intel/summary.json | jq .</code>
             </pre>
             <p className="mt-2 text-base text-slate-400">
-              Claude Desktop / Cursor / Windsurf 亦可直接以 Streamable HTTP 方式加入端點 <code>https://api.tobid.tw/mcp</code>。免 API Key、免註冊。
+              免 API Key、免註冊；所有代理皆可直接以 HTTP GET 讀取 <code>by_id/&lt;00..99&gt;.json</code> 與 <code>open_tenders.json.gz</code>。
             </p>
           </div>
 
@@ -429,7 +432,7 @@ function Skill() {
               </Button>
             </div>
             <p className="mt-2 rounded-lg border border-border/60 bg-background/80 p-3 text-base leading-6 text-foreground/90">
-              「請先透過 taiwan-company-network 查出目標企業的核心上下游子公司與關聯企業，接著使用 tobid MCP 的 vendor_report 與 vendor_compliance，分析這些關聯企業近年的政府標案得標總額、主要承辦部會，並檢查是否有任何採購法停權紀錄。」
+              「請先透過 taiwan-company-network 查出目標企業的 8 碼統編與核心上下游關聯企業，接著讀取 pcc-actions-probe 分片 API（by_id/&lt;統編前兩碼&gt;.json），分析各關聯企業近年的政府標案勝率、單一投標率、得標總額、底價落點與同場競標對手。」
             </p>
           </div>
         </CardContent>
