@@ -38,6 +38,7 @@ import { layoutReadableGraph } from "@/lib/graphReadableLayout";
 import { calculateNodeRadii } from "@/lib/graphNodeSizing";
 import { graphShareFileName, graphShareText } from "@/lib/graphShare";
 import { calculatePinchViewport, clampZoom, companyPageTitle } from "@/lib/graphViewport";
+import { fetchCompanyTenderIntel, formatTwdCompact, taiwanTenderCompanyUrl } from "@/lib/pccIntel";
 import { useCompany } from "context/CompanyContext";
 
 const VIEW_OPTIONS = [
@@ -211,40 +212,135 @@ function EntityAiDecision({ capital, connections, name }) {
 function EntityTenderIntelligence({ info, name }) {
   const queryTarget = name || "";
   const tobidSearchUrl = `https://tobid.tw/?q=${encodeURIComponent(queryTarget)}`;
+  const tenderIntelUrl = taiwanTenderCompanyUrl({ id: info?.id, name });
+  const [intel, setIntel] = useState(null);
+  const [intelState, setIntelState] = useState("idle");
+
+  useEffect(() => {
+    let active = true;
+    if (!info?.id && !name) {
+      setIntel(null);
+      setIntelState("idle");
+      return undefined;
+    }
+    setIntelState("loading");
+    fetchCompanyTenderIntel({ id: info?.id, name })
+      .then((record) => {
+        if (!active) return;
+        setIntel(record);
+        setIntelState(record ? "ready" : "empty");
+      })
+      .catch(() => {
+        if (!active) return;
+        setIntel(null);
+        setIntelState("error");
+      });
+    return () => {
+      active = false;
+    };
+  }, [info?.id, name]);
+
+  const stats = intel?.stats;
+  const topRivals = Array.isArray(intel?.rivals) ? intel.rivals.slice(0, 2) : [];
 
   return (
     <div className="rounded-xl border border-border/70 bg-[#fffdf9] p-3.5 space-y-2.5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-base font-medium text-foreground">
           <Landmark className="size-3.5 text-[#2f7d6d]" />
-          <span>政府標案與採購歷程</span>
+          <span>政府標案與勝率情報</span>
         </div>
         <span
-          className="cursor-help font-mono text-base text-muted-foreground/80"
-          title="收錄行政院公共工程委員會 1,400 萬筆政府標案分析資料"
+          className="cursor-help font-mono text-xs text-muted-foreground/80"
+          title="資料來源：pcc-actions-probe 分片統計索引與政府電子採購網決標資料"
         >
-          ToBid
+          PCC Intel
         </span>
       </div>
 
-      <p className="text-base leading-snug text-muted-foreground">
-        查詢歷年政府投標得標金額、主要承辦機關、同場競爭對手與底價分析。
-      </p>
+      {intelState === "loading" && (
+        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <LoaderCircle className="size-3.5 animate-spin" />
+          <span>查詢統編標案勝率中...</span>
+        </div>
+      )}
+
+      {intelState === "ready" && stats && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            <div className="rounded-lg border border-border/60 bg-background px-2.5 py-1.5">
+              <div className="text-xs text-muted-foreground">決標勝率</div>
+              <div className="font-mono text-base font-semibold text-[#18765f]">
+                {stats.win_rate}%{" "}
+                <span className="text-xs font-normal text-muted-foreground">
+                  ({stats.wins}勝 / {stats.losses}負)
+                </span>
+              </div>
+            </div>
+            <div className="rounded-lg border border-border/60 bg-background px-2.5 py-1.5">
+              <div className="text-xs text-muted-foreground">單一投標率</div>
+              <div className="font-mono text-base font-semibold text-foreground">
+                {stats.single_bid_rate}%
+              </div>
+            </div>
+            <div className="rounded-lg border border-border/60 bg-background px-2.5 py-1.5">
+              <div className="text-xs text-muted-foreground">累計得標金額</div>
+              <div className="font-mono text-sm font-semibold text-foreground">
+                {formatTwdCompact(stats.total_award_amount)}
+              </div>
+            </div>
+            <div className="rounded-lg border border-border/60 bg-background px-2.5 py-1.5">
+              <div className="text-xs text-muted-foreground">平均底價落點</div>
+              <div className="font-mono text-sm font-semibold text-foreground">
+                {stats.floor_ratio_avg ? `${stats.floor_ratio_avg}%` : "未公開"}
+              </div>
+            </div>
+          </div>
+
+          {topRivals.length > 0 && (
+            <div className="rounded-lg bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">同場競爭對手：</span>
+              {topRivals
+                .map((r) => `${r.name} (我${r.my_wins}/他${r.their_wins})`)
+                .join(" · ")}
+            </div>
+          )}
+        </div>
+      )}
+
+      {intelState !== "ready" && intelState !== "loading" && (
+        <p className="text-sm leading-snug text-muted-foreground">
+          {intelState === "empty"
+            ? "近期統計分片尚無此公司決標紀錄，可透過 ToBid 或台灣標案平台追蹤。"
+            : "查詢歷年政府投標得標金額、主要承辦機關、同場競爭對手與底價分析。"}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 pt-0.5">
         <a
+          aria-label={`在 taiwan-tender 查看 ${name} 的完整標案勝率與競爭情報`}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#2f7d6d]/30 bg-[#e7f6f1] px-2.5 py-1.5 text-sm font-medium text-[#18765f] shadow-xs transition hover:bg-[#d8efe8]"
+          href={tenderIntelUrl}
+          rel="noreferrer"
+          target="_blank"
+        >
+          <span>{intelState === "ready" ? "完整競爭情報與逐案明細" : "台灣標案勝率分析"}</span>
+          <ExternalLink className="size-3.5" />
+        </a>
+
+        <a
           aria-label={`在 ToBid 查詢 ${name} 的政府標案紀錄`}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2.5 py-1.5 text-base font-medium text-foreground shadow-xs transition hover:border-border hover:bg-muted"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2.5 py-1.5 text-sm font-medium text-foreground shadow-xs transition hover:border-border hover:bg-muted"
           href={tobidSearchUrl}
           rel="noreferrer"
           target="_blank"
         >
-          <span>查閱標案與得標紀錄</span>
+          <span>ToBid 歷年資料</span>
           <ExternalLink className="size-3.5 text-muted-foreground" />
         </a>
 
         {info?.id && (
-          <span className="font-mono text-base text-muted-foreground/70" title="公司統一編號">
+          <span className="font-mono text-xs text-muted-foreground/70" title="公司統一編號">
             統編 {info.id}
           </span>
         )}
