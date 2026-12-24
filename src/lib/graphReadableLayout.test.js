@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { boundsOverlap, graphNodeBounds, layoutReadableGraph } from "./graphReadableLayout.js";
 
-const graph = JSON.parse(readFileSync(new URL("../../public/data/graph.json", import.meta.url), "utf8"));
+const graphManifest = JSON.parse(readFileSync(new URL("../../public/data/graph_manifest.json", import.meta.url), "utf8"));
+const graph = Object.assign({}, ...graphManifest.chunks.map((fileName) =>
+  JSON.parse(readFileSync(new URL(`../../public/data/${fileName}`, import.meta.url), "utf8"))));
 for (const company of ["臺灣水泥股份有限公司", "統一企業股份有限公司"]) {
   test(`${company}: full names, counts and circles reserve non-overlapping space`, () => {
     const names = [...new Set([company, ...graph[company].in, ...graph[company].out])];

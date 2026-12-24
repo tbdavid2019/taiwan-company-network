@@ -14,15 +14,19 @@ async function loadJson(fileName) {
   return cache.get(fileName);
 }
 
+function loadChunks(manifestFileName) {
+  return loadJson(manifestFileName).then(async ({ chunks }) => {
+    const chunkData = await Promise.all(chunks.map((fileName) => loadJson(fileName)));
+    return Object.assign({}, ...chunkData);
+  });
+}
+
 export function loadGraph() {
-  return loadJson("graph.json");
+  return loadChunks("graph_manifest.json");
 }
 
 export function loadCompanyDetails() {
-  return loadJson("company_details_manifest.json").then(async ({ chunks }) => {
-    const detailChunks = await Promise.all(chunks.map((fileName) => loadJson(fileName)));
-    return Object.assign({}, ...detailChunks);
-  });
+  return loadChunks("company_details_manifest.json");
 }
 
 export async function loadCompanyAliases() {

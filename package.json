@@ -66,6 +66,7 @@
   "overrides": {
     "@ts-morph/common": {
       "minimatch": "11.0.10"
-    }
+    },
+    "postcss-selector-parser": "^7.1.8"
   }
 }

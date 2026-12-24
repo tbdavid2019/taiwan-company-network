@@ -87,13 +87,17 @@ async function main() {
   const dataDirectory = path.join(projectDirectory, "public", "data");
   const outputDirectory = path.join(projectDirectory, "dist", "api", "v1");
   const skillContent = await readFile(path.join(projectDirectory, "public", "skills", "taiwan-company-network", "SKILL.md"), "utf8");
-  const manifest = await readJson(path.join(dataDirectory, "company_details_manifest.json"));
-  const [graph, aliasPayload, ...detailChunks] = await Promise.all([
-    readJson(path.join(dataDirectory, "graph.json")),
+  const [manifest, graphManifest] = await Promise.all([
+    readJson(path.join(dataDirectory, "company_details_manifest.json")),
+    readJson(path.join(dataDirectory, "graph_manifest.json")),
+  ]);
+  const [aliasPayload, ...chunks] = await Promise.all([
     readJson(path.join(dataDirectory, "company_aliases.json")),
     ...manifest.chunks.map((fileName) => readJson(path.join(dataDirectory, fileName))),
+    ...graphManifest.chunks.map((fileName) => readJson(path.join(dataDirectory, fileName))),
   ]);
-  const details = Object.assign({}, ...detailChunks);
+  const details = Object.assign({}, ...chunks.slice(0, manifest.chunks.length));
+  const graph = Object.assign({}, ...chunks.slice(manifest.chunks.length));
   const { index, shards } = buildCompanyShards({ aliases: aliasPayload.aliases, details, graph });
 
   await rm(outputDirectory, { force: true, recursive: true });

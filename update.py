@@ -141,19 +141,27 @@ def save_json(data: Dict[str, Any], file_name: str) -> None:
     temporary.replace(target)
 
 
-def save_details_chunks(details: Dict[str, Dict[str, Any]], output_dir: Path, chunk_count: int = 2) -> None:
-    """Split details below GitHub's 100 MB per-file limit for Pages deployment."""
+def save_chunks(data: Dict[str, Dict[str, Any]], output_dir: Path, prefix: str, chunk_count: int) -> None:
+    """Split data below GitHub's 100 MB per-file limit for Pages deployment."""
 
     output_dir.mkdir(parents=True, exist_ok=True)
     chunks: List[Dict[str, Dict[str, Any]]] = [dict() for _ in range(chunk_count)]
-    for index, (name, record) in enumerate(details.items()):
+    for index, (name, record) in enumerate(data.items()):
         chunks[index % chunk_count][name] = record
     names = []
     for index, chunk in enumerate(chunks):
-        name = f"company_details_{index}.json"
+        name = f"{prefix}_{index}.json"
         save_json(chunk, str(output_dir / name))
         names.append(name)
-    save_json({"chunks": names}, str(output_dir / "company_details_manifest.json"))
+    save_json({"chunks": names}, str(output_dir / f"{prefix}_manifest.json"))
+
+
+def save_details_chunks(details: Dict[str, Dict[str, Any]], output_dir: Path, chunk_count: int = 8) -> None:
+    save_chunks(details, output_dir, "company_details", chunk_count)
+
+
+def save_graph_chunks(graph: Dict[str, Dict[str, Any]], output_dir: Path, chunk_count: int = 4) -> None:
+    save_chunks(graph, output_dir, "graph", chunk_count)
 
 
 if __name__ == "__main__":
@@ -162,5 +170,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     data_list = read_source_data(DATA_SOURCE_LIST, Path("./cache"), args.refresh)
     print("total count company:", len(data_list))
-    save_json(build_graph(data_list), "./public/data/graph.json")
+    save_graph_chunks(build_graph(data_list), Path("./public/data"))
     save_details_chunks(build_details(data_list), Path("./public/data"))
