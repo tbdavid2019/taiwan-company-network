@@ -34,8 +34,13 @@ export function buildCompanyShards({ aliases, details, graph }) {
       name,
       id: detail?.id || null,
       capital: detail?.資本總額 ?? null,
+      paidInCapital: detail?.實收資本額 ?? null,
       representative: detail?.代表人姓名 || null,
       address: detail?.公司所在地 || null,
+      foundedAt: detail?.設立 || null,
+      updatedAt: detail?.變更 || null,
+      authority: detail?.機關 || null,
+      businessItems: detail?.營業項目 || [],
       aliases: aliasesByName.get(name) || [],
       relationships: {
         upstream: node?.in || [],

@@ -39,6 +39,7 @@ import { calculateNodeRadii } from "@/lib/graphNodeSizing";
 import { graphShareFileName, graphShareText } from "@/lib/graphShare";
 import { calculatePinchViewport, clampZoom, companyPageTitle } from "@/lib/graphViewport";
 import { fetchCompanyTenderIntel, formatTwdCompact, taiwanTenderCompanyUrl } from "@/lib/pccIntel";
+import { computeCompanyAgeYears, fetchTwCompanyRecord, formatTwAmount, normalizeTaxId } from "@/lib/twcompanyClient";
 import { useCompany } from "context/CompanyContext";
 
 const VIEW_OPTIONS = [
@@ -336,8 +337,120 @@ function EntityTenderIntelligence({ info, name }) {
   );
 }
 
+function EntityTwCompanyRegistry({ info }) {
+  const taxId = normalizeTaxId(info?.id);
+  const [state, setState] = useState({ key: "", status: "idle", record: null });
+
+  useEffect(() => {
+    if (!taxId) return;
+    let active = true;
+    const key = taxId;
+    setState({ key, status: "loading", record: null });
+    fetchTwCompanyRecord(taxId)
+      .then((record) => {
+        if (!active) return;
+        setState({ key, status: record ? "ready" : "empty", record });
+      })
+      .catch(() => {
+        if (!active) return;
+        setState({ key, status: "empty", record: null });
+      });
+    return () => {
+      active = false;
+    };
+  }, [taxId]);
+
+  if (!taxId) return null;
+  if (state.key === taxId && state.status === "loading") {
+    return (
+      <div className="rounded-xl border border-border/60 bg-muted/20 px-3.5 py-2.5 text-sm text-muted-foreground">
+        載入完整登記 / 財政部稅籍資料…
+      </div>
+    );
+  }
+  if (state.key !== taxId || state.status !== "ready" || !state.record) return null;
+
+  const rec = state.record;
+  const ageYears = computeCompanyAgeYears(rec.founded || info?.設立);
+  const statusText = rec.status || "";
+  const isInactive = /解散|廢止|撤銷|歇業|停業/.test(statusText);
+  const directors = Array.isArray(rec.directors) ? rec.directors : [];
+  const taxIndustries = Array.isArray(rec.tax_industries) ? rec.tax_industries : [];
+
+  return (
+    <div className="rounded-xl border border-border/70 bg-muted/15 p-3.5 space-y-2.5 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium text-foreground">經濟部 / 財政部完整登記檔</span>
+        {statusText && (
+          <Badge variant={isInactive ? "destructive" : "secondary"}>
+            {statusText}
+          </Badge>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        {(rec.founded || info?.設立) && (
+          <div>
+            設立：{rec.founded || info?.設立}
+            {ageYears !== null ? ` (${ageYears} 年)` : ""}
+          </div>
+        )}
+        {(rec.updated || info?.變更) && (
+          <div>變更：{rec.updated || info?.變更}</div>
+        )}
+        {rec.paid_in_capital ? (
+          <div>實收：{formatTwAmount(rec.paid_in_capital)}</div>
+        ) : null}
+        {rec.use_invoice !== undefined && rec.use_invoice !== null && rec.use_invoice !== "" && (
+          <div>統一發票：{rec.use_invoice === true || rec.use_invoice === "Y" ? "使用" : "免用"}</div>
+        )}
+      </div>
+
+      {taxIndustries.length > 0 && (
+        <div className="space-y-1">
+          <div className="text-xs text-muted-foreground">財政部稅籍營業項目</div>
+          <div className="flex flex-wrap gap-1">
+            {taxIndustries.slice(0, 4).map((item, idx) => (
+              <span
+                key={`${item}-${idx}`}
+                className="rounded-md border border-border/60 bg-background px-2 py-0.5 text-xs text-foreground"
+              >
+                {item}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {directors.length > 0 && (
+        <div className="space-y-1 border-t border-border/50 pt-2">
+          <div className="text-xs text-muted-foreground">董監事明細 ({directors.length})</div>
+          <div className="space-y-1 max-h-32 overflow-y-auto pr-1">
+            {directors.slice(0, 8).map((d, idx) => (
+              <div key={`${d.name || idx}-${idx}`} className="flex items-center justify-between gap-2 text-xs">
+                <span className="truncate text-foreground">
+                  {d.title ? `${d.title} ` : ""}
+                  {d.name || "—"}
+                  {d.rep ? ` (${d.rep})` : ""}
+                </span>
+                {d.shares !== undefined && d.shares !== null && (
+                  <span className="shrink-0 font-mono text-muted-foreground">
+                    {Number(d.shares).toLocaleString()} 股
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function EntityDetails({ connections, details, name }) {
   const info = details?.[name];
+  const ageYears = computeCompanyAgeYears(info?.設立);
+  const businessItems = Array.isArray(info?.營業項目) ? info.營業項目 : [];
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3">
@@ -346,16 +459,58 @@ function EntityDetails({ connections, details, name }) {
         </span>
         <div className="min-w-0">
           <p className="break-words text-base font-semibold leading-6">{name}</p>
-          <Badge className="mt-1" variant="outline">{info ? "Company record" : "Network entity"}</Badge>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <Badge variant="outline">{info ? "Company record" : "Network entity"}</Badge>
+            {info?.id && (
+              <span className="font-mono text-xs text-muted-foreground">統編 {String(info.id).padStart(8, "0")}</span>
+            )}
+          </div>
         </div>
       </div>
       {info ? (
-        <div className="space-y-3 text-base">
+        <div className="space-y-2.5 text-base">
           <div className="flex items-start gap-2"><span className="w-24 shrink-0 text-muted-foreground">Capital</span><span className="font-medium">NT$ {formatCapital(info.資本總額)}</span></div>
+          {info.實收資本額 ? (
+            <div className="flex items-start gap-2"><span className="w-24 shrink-0 text-muted-foreground">實收資本</span><span className="font-medium">NT$ {formatCapital(info.實收資本額)}</span></div>
+          ) : null}
           <div className="flex items-start gap-2"><UserRound className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" /><span className="break-words">{info.代表人姓名 || "Representative unavailable"}</span></div>
           <div className="flex items-start gap-2"><MapPin className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" /><span className="break-words">{info.公司所在地 || "Address unavailable"}</span></div>
+          {info.設立 && (
+            <div className="flex items-start gap-2 text-sm">
+              <span className="w-24 shrink-0 text-muted-foreground">核准設立</span>
+              <span>{info.設立}{ageYears !== null ? ` (${ageYears} 年)` : ""}</span>
+            </div>
+          )}
+          {info.變更 && (
+            <div className="flex items-start gap-2 text-sm">
+              <span className="w-24 shrink-0 text-muted-foreground">最後變更</span>
+              <span>{info.變更}</span>
+            </div>
+          )}
+          {info.機關 && (
+            <div className="flex items-start gap-2 text-sm">
+              <span className="w-24 shrink-0 text-muted-foreground">登記機關</span>
+              <span className="break-words">{info.機關}</span>
+            </div>
+          )}
+          {businessItems.length > 0 && (
+            <div className="space-y-1 pt-0.5">
+              <div className="text-xs text-muted-foreground">主要營業項目</div>
+              <div className="flex flex-wrap gap-1">
+                {businessItems.map((item, idx) => (
+                  <span
+                    key={`${item}-${idx}`}
+                    className="rounded-md border border-border/60 bg-muted/30 px-2 py-0.5 text-xs text-foreground"
+                  >
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       ) : <p className="text-base leading-6 text-muted-foreground">This node is present in the relationship index but has no company detail record.</p>}
+      <EntityTwCompanyRegistry info={info} />
       <EntityAiDecision
         capital={info?.資本總額}
         connections={connections}
