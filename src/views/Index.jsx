@@ -252,11 +252,7 @@ function CompanyList() {
 
         <CardContent className="p-5 sm:p-6">
           {isLoading && (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 9 }).map((_, index) => (
-                <Skeleton className="h-[68px] rounded-xl" key={index} />
-              ))}
-            </div>
+            <Skeleton className="h-44 w-full rounded-xl" />
           )}
 
           {!isLoading && error && (
