@@ -115,7 +115,7 @@ function Skill() {
 
   const copyCmd = async () => {
     await navigator.clipboard.writeText(
-      "curl -s https://raw.githubusercontent.com/tbdavid2019/pcc-actions-probe/main/data/intel/summary.json | jq .",
+      "curl -s https://raw.githubusercontent.com/tbdavid2019/pcc-actions-probe/intel-latest/data/intel/summary.json | jq .",
     );
     setCopiedCmd(true);
     window.setTimeout(() => setCopiedCmd(false), 1800);
@@ -408,7 +408,7 @@ function Skill() {
               </Button>
             </div>
             <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900/90 p-3 font-mono text-base text-emerald-300">
-              <code>curl -s https://raw.githubusercontent.com/tbdavid2019/pcc-actions-probe/main/data/intel/summary.json | jq .</code>
+              <code>curl -s https://raw.githubusercontent.com/tbdavid2019/pcc-actions-probe/intel-latest/data/intel/summary.json | jq .</code>
             </pre>
             <p className="mt-2 text-base text-slate-400">
               免 API Key、免註冊；所有代理皆可直接以 HTTP GET 讀取 <code>by_id/&lt;00..99&gt;.json</code> 與 <code>open_tenders.json.gz</code>。
