@@ -33,26 +33,46 @@ export function formatTwdCompact(amount) {
   return `${num.toLocaleString("zh-TW")} 元`;
 }
 
+async function decodeJsonOrGzip(res) {
+  const contentType = (res.headers?.get("content-type") || "").toLowerCase();
+  if (contentType.includes("application/json")) {
+    return res.json();
+  }
+  if (typeof DecompressionStream === "function" && res.body) {
+    try {
+      const ds = new DecompressionStream("gzip");
+      const text = await new Response(res.body.pipeThrough(ds)).text();
+      return JSON.parse(text);
+    } catch {
+      // Fallback to plain JSON text
+    }
+  }
+  return JSON.parse(await res.text());
+}
+
 async function fetchShardJson(shard) {
-  const url = `${PCC_INTEL_BASE}/${shard}.json`;
-  if (shardCache.has(url)) return shardCache.get(url);
-  if (inFlightCache.has(url)) return inFlightCache.get(url);
+  const gzUrl = `${PCC_INTEL_BASE}/${shard}.json.gz`;
+  const rawUrl = `${PCC_INTEL_BASE}/${shard}.json`;
+  if (shardCache.has(gzUrl)) return shardCache.get(gzUrl);
+  if (inFlightCache.has(gzUrl)) return inFlightCache.get(gzUrl);
 
-  const req = fetch(url)
-    .then(async (res) => {
-      if (!res.ok) {
-        if (res.status === 404) return { data: {} };
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data = await res.json();
-      shardCache.set(url, data);
-      return data;
-    })
-    .finally(() => {
-      inFlightCache.delete(url);
-    });
+  const req = (async () => {
+    let res = await fetch(gzUrl);
+    if (res.status === 404) {
+      res = await fetch(rawUrl);
+    }
+    if (!res.ok) {
+      if (res.status === 404) return { data: {} };
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const data = await decodeJsonOrGzip(res);
+    shardCache.set(gzUrl, data);
+    return data;
+  })().finally(() => {
+    inFlightCache.delete(gzUrl);
+  });
 
-  inFlightCache.set(url, req);
+  inFlightCache.set(gzUrl, req);
   return req;
 }
 
