@@ -1,0 +1,1 @@
+import{C as e,S as t,m as n}from"./index-CwCe5Jkm.js";var r=t(`arrow-up-right`,[[`path`,{d:`M7 7h10v10`,key:`1tivn9`}],[`path`,{d:`M7 17 17 7`,key:`1vkiza`}]]),i=e();function a({className:e,...t}){return i.jsx(`div`,{"data-slot":`skeleton`,className:n(`animate-pulse rounded-md bg-muted`,e),...t})}export{r as n,a as t};
