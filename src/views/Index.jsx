@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadCompanyAliases, loadCompanyDetails, loadGraph } from "@/lib/companyData";
+import { useImeGuard } from "@/lib/ime";
 import { useCompany } from "context/CompanyContext";
 
 function NetworkStat({ icon: Icon, label, value }) {
@@ -68,6 +69,7 @@ function CompanyList() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const deferredQuery = useDeferredValue(query);
+  const ime = useImeGuard();
 
   useEffect(() => {
     setCompanyDetails(null);
@@ -210,6 +212,7 @@ function CompanyList() {
               method="GET"
               onSubmit={(event) => {
                 event.preventDefault();
+                if (ime.shouldIgnoreSubmit()) return;
                 if (filteredEntities.length > 0) {
                   openEntity(filteredEntities[0]);
                 }
@@ -227,6 +230,15 @@ function CompanyList() {
                   setQuery(event.target.value);
                   setVisibleCount(24);
                 }}
+                onCompositionEnd={ime.onCompositionEnd}
+                onCompositionStart={ime.onCompositionStart}
+                onKeyDown={(event) =>
+                  ime.handleEnterKeyDown(event, () => {
+                    if (filteredEntities.length > 0) {
+                      openEntity(filteredEntities[0]);
+                    }
+                  })
+                }
                 placeholder="Search by registered company name..."
                 toolparamdescription="Registered company name, stock code (e.g. 2330), or alias to search"
                 value={query}

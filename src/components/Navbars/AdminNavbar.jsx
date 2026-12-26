@@ -5,6 +5,7 @@ import { Building2, Menu, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { loadCompanyAliases, loadGraph } from "@/lib/companyData";
+import { useImeGuard } from "@/lib/ime";
 
 function AdminNavbar({ onMenuClick }) {
   const location = useLocation();
@@ -14,6 +15,7 @@ function AdminNavbar({ onMenuClick }) {
   const [aliases, setAliases] = useState({});
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
+  const ime = useImeGuard();
   const company = searchParams.get("company") || "";
 
   useEffect(() => {
@@ -48,6 +50,10 @@ function AdminNavbar({ onMenuClick }) {
     setQuery("");
     navigate(`/graph?company=${encodeURIComponent(name)}`);
   };
+  const submitSearch = () => {
+    if (matches[0]) openCompany(matches[0]);
+    else if (query.trim()) openCompany(query.trim());
+  };
   const isGraph = location.pathname.includes("/graph");
 
   return (
@@ -65,8 +71,8 @@ function AdminNavbar({ onMenuClick }) {
           method="GET"
           onSubmit={(event) => {
             event.preventDefault();
-            if (matches[0]) openCompany(matches[0]);
-            else if (query.trim()) openCompany(query.trim());
+            if (ime.shouldIgnoreSubmit()) return;
+            submitSearch();
           }}
           role="search"
           tooldescription="Quickly search and jump to any company relationship graph"
@@ -78,9 +84,9 @@ function AdminNavbar({ onMenuClick }) {
             className="h-9 bg-background pl-9 pr-8"
             name="query"
             onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && matches[0]) openCompany(matches[0]);
-            }}
+            onCompositionEnd={ime.onCompositionEnd}
+            onCompositionStart={ime.onCompositionStart}
+            onKeyDown={(event) => ime.handleEnterKeyDown(event, submitSearch)}
             placeholder="Search another company…"
             toolparamdescription="Company name or stock code (e.g. 2330) to navigate to"
             value={query}
