@@ -1,6 +1,6 @@
-export const PRIMARY_CLEF_URL = "https://clef.create360.ai/v1/systemone";
-export const FALLBACK_CLEF_URL = "https://clef.aiurl.tw/v1/systemone";
-export const DEFAULT_TIMEOUT_MS = 3500;
+export const PRIMARY_CLEF_URL = "https://company-role-llm.oobwei.workers.dev/v1/role";
+export const FALLBACK_CLEF_URL = "https://clef.create360.ai/v1/systemone";
+export const DEFAULT_TIMEOUT_MS = 15000;
 
 export const ROLE_DEFINITIONS = {
   holding_parent: {
@@ -113,6 +113,7 @@ export function parseClefResponse(data) {
       tag: def.tag,
       accentClass: def.accentClass,
       description: def.description,
+      reason: typeof roleRaw.reason === "string" && roleRaw.reason.trim() ? roleRaw.reason.trim() : null,
       confidence: typeof roleRaw.confidence === "number" ? Math.round(roleRaw.confidence * 100) : null,
       probability: typeof roleRaw.probabilities?.[roleId] === "number"
         ? Math.round(roleRaw.probabilities[roleId] * 100)

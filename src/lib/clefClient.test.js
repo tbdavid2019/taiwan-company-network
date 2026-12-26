@@ -223,3 +223,30 @@ test("analyzeCompanyNode separates cache entries when neighbor samples differ wi
   assert.equal(first.role.id, "holding_parent");
   assert.equal(second.role.id, "joint_venture");
 });
+
+test("parseClefResponse preserves custom LLM role.reason from group/lite", () => {
+  const parsed = parseClefResponse({
+    model: "group/lite",
+    answers: {
+      role: {
+        type: "choice",
+        choice: "holding_parent",
+        confidence: 0.76,
+        probabilities: { holding_parent: 0.76 },
+        reason: "資本額高且轉投資達7家，具集團核心營運樞紐特徵。",
+      },
+      strategic_level: {
+        type: "score",
+        score: 3,
+        confidence: 0.76,
+      },
+    },
+  });
+
+  assert.ok(parsed);
+  assert.equal(parsed.model, "group/lite");
+  assert.equal(parsed.role.id, "holding_parent");
+  assert.equal(parsed.role.reason, "資本額高且轉投資達7家，具集團核心營運樞紐特徵。");
+  assert.equal(parsed.strategicLevel.score, 3);
+  assert.equal(parsed.strategicLevel.label, "核心營運樞紐");
+});
