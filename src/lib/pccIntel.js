@@ -1,7 +1,7 @@
 export const PCC_INTEL_BASE =
   "https://raw.githubusercontent.com/tbdavid2019/pcc-actions-probe/intel-latest/data/intel/by_id";
 
-export const TAIWAN_TENDER_URL = "https://tbdavid2019.github.io/taiwan-tender/";
+export const TAIWAN_TENDER_URL = "https://taiwan-tender.david888.com/";
 
 const shardCache = new Map();
 const inFlightCache = new Map();

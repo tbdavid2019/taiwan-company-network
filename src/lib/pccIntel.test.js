@@ -21,7 +21,7 @@ test("shardForCompanyKey routes 8-digit ids to 2-digit prefix", () => {
 test("taiwanTenderCompanyUrl builds deep link into Competitive Intel tab", () => {
   assert.equal(
     taiwanTenderCompanyUrl({ id: "53634329", name: "九羿有限公司" }),
-    "https://tbdavid2019.github.io/taiwan-tender/?tab=intel&company=53634329",
+    "https://taiwan-tender.david888.com/?tab=intel&company=53634329",
   );
 });
 
