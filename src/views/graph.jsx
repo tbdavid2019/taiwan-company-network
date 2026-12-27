@@ -175,16 +175,9 @@ function EntityAiDecision({ capital, connections, name }) {
 
   return (
     <div className="rounded-xl border border-border/70 bg-[#fffdf9] p-3.5 space-y-2.5">
-      <div className="flex items-center justify-between gap-2 text-base font-medium text-foreground">
-        <span className="flex items-center gap-1.5">
-          <Sparkles className="size-3.5 text-[#d97757]" />
-          <span>結構角色洞察</span>
-        </span>
-        {analysis.model && (
-          <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
-            {analysis.model}
-          </span>
-        )}
+      <div className="flex items-center gap-1.5 text-base font-medium text-foreground">
+        <Sparkles className="size-3.5 text-[#d97757]" />
+        <span>結構角色洞察</span>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -474,6 +467,11 @@ function EntityDetails({ connections, details, name }) {
           </div>
         </div>
       </div>
+      <EntityAiDecision
+        capital={info?.資本總額}
+        connections={connections}
+        name={name}
+      />
       {info ? (
         <div className="space-y-2.5 text-base">
           <div className="flex items-start gap-2"><span className="w-24 shrink-0 text-muted-foreground">Capital</span><span className="font-medium">NT$ {formatCapital(info.資本總額)}</span></div>
@@ -518,11 +516,6 @@ function EntityDetails({ connections, details, name }) {
         </div>
       ) : <p className="text-base leading-6 text-muted-foreground">This node is present in the relationship index but has no company detail record.</p>}
       <EntityTwCompanyRegistry info={info} />
-      <EntityAiDecision
-        capital={info?.資本總額}
-        connections={connections}
-        name={name}
-      />
       <EntityTenderIntelligence
         info={info}
         name={name}
