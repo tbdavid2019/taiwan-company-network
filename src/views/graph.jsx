@@ -454,7 +454,7 @@ function EntityDetails({ connections, details, name }) {
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#FFF0CC] text-[#9A3412]">
           {info ? <Building2 className="size-4" /> : <Compass className="size-4" />}
         </span>
         <div className="min-w-0">
@@ -963,7 +963,7 @@ function NetworkGraph() {
     }
   };
 
-  if (isLoading) return <div className="flex min-h-[70vh] flex-col items-center justify-center gap-3 text-muted-foreground"><LoaderCircle className="size-8 animate-spin text-primary" /><p className="text-base">Loading relationship data…</p></div>;
+  if (isLoading) return <div className="flex min-h-[70vh] flex-col items-center justify-center gap-3 text-muted-foreground"><LoaderCircle className="size-8 animate-spin text-[#9A3412]" /><p className="text-base">Loading relationship data…</p></div>;
   if (error) return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-6 text-base text-destructive">{error}</div>;
 
   return (
@@ -1002,7 +1002,7 @@ function NetworkGraph() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <Network className="size-4 text-primary" />
+                  <Network className="size-4 text-[#9A3412]" />
                   {company} · {currentView?.label}
                 </CardTitle>
                 <p className="mt-1 text-base text-muted-foreground">
@@ -1014,7 +1014,7 @@ function NetworkGraph() {
               </Badge>
             </div>
           </CardHeader>
-          <CardContent className="p-0"><div className="relationship-canvas relative h-[560px] w-full overflow-hidden bg-[#faf8f5] md:h-[640px]">
+          <CardContent className="p-0"><div className="relationship-canvas relative h-[560px] w-full overflow-hidden bg-[#FFF9E8] md:h-[640px]">
             {graphData.edges.length > 0 && (
               <div className="local-map-shell absolute inset-0 z-[1] p-3 sm:p-5">
                 <LocalRelationshipMap
@@ -1029,7 +1029,7 @@ function NetworkGraph() {
             {graphData.edges.length === 0 && (
               <div className="absolute inset-0 z-10 flex items-center justify-center p-6">
                 <div className="max-w-sm rounded-2xl border border-border/80 bg-background/95 p-6 text-center shadow-sm">
-                  <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary"><Building2 className="size-5" /></span>
+                  <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-[#FFF0CC] text-[#9A3412]"><Building2 className="size-5" /></span>
                   <p className="mt-3 text-base font-semibold">尚無可視化的法人關係</p>
                   <p className="mt-2 text-base leading-6 text-muted-foreground">{company} 已有公司登記資料，但目前關係索引沒有可連出的法人代表紀錄，因此沒有邊可以畫出。</p>
                 </div>
@@ -1037,12 +1037,12 @@ function NetworkGraph() {
             )}
 
           </div>
-            <div className="relationship-toolbar flex flex-wrap items-center justify-between gap-3 border-t border-border/70 bg-[#fffdf9] px-4 py-2" data-share-exclude="true">
+            <div className="relationship-toolbar flex flex-wrap items-center justify-between gap-3 border-t border-border/70 bg-[#FFFDF7] px-4 py-2" data-share-exclude="true">
               <div className="flex flex-wrap items-center gap-2 text-base text-muted-foreground"><span className="size-2 rounded-full bg-[#d97757]" /> Focus <span className="size-2 rounded-full bg-[#2f7d6d]" /> Company <span className="size-2 rounded-full bg-[#877666]" /> Entity <span>· 拖曳移動、雙指縮放</span></div>
               <div className="flex gap-1"><Button aria-label="Zoom out" onClick={() => zoom(0.8)} size="icon" variant="ghost"><Minus /></Button><Button aria-label="Reset graph expansion" onClick={resetGraph} size="icon" variant="ghost"><RefreshCw /></Button><Button aria-label="Zoom in" onClick={() => zoom(1.2)} size="icon" variant="ghost"><Plus /></Button></div>
             </div>
           </CardContent>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-[#fffdf9] px-5 py-3 text-base text-muted-foreground"><span>資料為公司／法人關係索引，不代表已驗證持股、控制或投資關係。</span><span>taiwan-company-network.david888.com</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-[#FFFDF7] px-5 py-3 text-base text-muted-foreground"><span>資料為公司／法人關係索引，不代表已驗證持股、控制或投資關係。</span><span>taiwan-company-network.david888.com</span></div>
         </Card>
         <aside className="relationship-details space-y-5">
           {activeNode && activeNodeConnections && (
@@ -1069,7 +1069,7 @@ function NetworkGraph() {
               <CardContent className="space-y-4 px-5 pb-5">
                 <EntityDetails connections={activeNodeConnections} details={details} name={activeNode} />
                 <Separator />
-                <ExpansionEntityList icon={ArrowDownLeft} label="Upstream entities" names={activeNodeConnections.incoming} tone="text-blue-600" />
+                <ExpansionEntityList icon={ArrowDownLeft} label="Upstream entities" names={activeNodeConnections.incoming} tone="text-[#9A3412]" />
                 <ExpansionEntityList icon={ArrowUpRight} label="Downstream entities" names={activeNodeConnections.outgoing} tone="text-teal-700" />
               </CardContent>
             </Card>

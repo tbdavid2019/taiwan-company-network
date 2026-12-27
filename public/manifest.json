@@ -10,6 +10,6 @@
   ],
   "start_url": "./index.html",
   "display": "standalone",
-  "theme_color": "#0f172a",
-  "background_color": "#f8fafc"
+  "theme_color": "#FFB010",
+  "background_color": "#FFF9E8"
 }

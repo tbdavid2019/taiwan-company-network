@@ -128,7 +128,7 @@ export function GraphShareDialog({
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-border/70 bg-muted/20 px-5 py-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-[#FFF0CC] text-[#9A3412]">
               <Share2 className="size-4" />
             </span>
             <div>
@@ -157,7 +157,7 @@ export function GraphShareDialog({
               <span className="font-medium text-foreground">圖片預覽</span>
               {isUploading ? (
                 <Badge className="gap-1 text-muted-foreground" variant="secondary">
-                  <LoaderCircle className="size-3 animate-spin text-primary" />
+                  <LoaderCircle className="size-3 animate-spin text-[#9A3412]" />
                   上傳 888box 中…
                 </Badge>
               ) : imageUrl ? (
@@ -172,7 +172,7 @@ export function GraphShareDialog({
               ) : null}
             </div>
 
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-border/70 bg-[#faf8f5]">
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-border/70 bg-[#FFF9E8]">
               {previewSrc ? (
                 <img
                   alt={`${company} 關係圖預覽`}
@@ -234,7 +234,7 @@ export function GraphShareDialog({
               <div className="rounded-xl border border-border/70 bg-muted/20 p-3">
                 <div className="mb-1.5 flex items-center justify-between text-base">
                   <span className="flex items-center gap-1.5 font-medium text-foreground">
-                    <Link2 className="size-3.5 text-primary" />
+                    <Link2 className="size-3.5 text-[#9A3412]" />
                     本站關係圖連結
                   </span>
                 </div>

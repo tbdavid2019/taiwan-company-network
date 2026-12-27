@@ -185,7 +185,7 @@ function Skill() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <Sparkles className="size-4 text-primary" />
+                <Sparkles className="size-4 text-[#9A3412]" />
                 <CardTitle className="text-base">Chrome WebMCP 整合規範</CardTitle>
                 <Badge
                   className="font-mono text-base"
@@ -199,7 +199,7 @@ function Skill() {
               <p className="mt-1 text-base text-muted-foreground">
                 依據{" "}
                 <a
-                  className="inline-flex items-center gap-0.5 text-primary underline underline-offset-4"
+                  className="inline-flex items-center gap-0.5 text-[#9A3412] underline underline-offset-4"
                   href="https://developer.chrome.com/docs/ai/webmcp?hl=zh-tw"
                   rel="noreferrer"
                   target="_blank"
@@ -223,18 +223,18 @@ function Skill() {
           {/* Imperative tools grid */}
           <div>
             <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-foreground">
-              <Zap className="size-4 text-amber-500" />
+              <Zap className="size-4 text-[#9A3412]" />
               命令式工具 (Imperative Tools - document.modelContext)
             </h3>
             <div className="grid gap-3 sm:grid-cols-2">
               {WEBMCP_TOOLS.map((tool) => (
                 <div
-                  className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-4 transition hover:border-primary/40"
+                  className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-4 transition hover:border-[#FFB010]"
                   key={tool.name}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-base font-semibold text-primary">{tool.name}</span>
+                      <span className="font-mono text-base font-semibold text-[#9A3412]">{tool.name}</span>
                       <Badge className="text-base" variant="outline">{tool.type}</Badge>
                     </div>
                     <p className="mt-2 text-base leading-6 text-muted-foreground">{tool.description}</p>
@@ -281,17 +281,17 @@ function Skill() {
           </div>
 
           {/* Interactive WebMCP Tool Test Console */}
-          <div className="rounded-xl border border-border/80 bg-slate-950 p-4 text-slate-100">
+          <div className="rounded-xl border border-[#4a3f2d] bg-[#2B251A] p-4 text-[#FFF9E8]">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
-                <Terminal className="size-4 text-blue-400" />
-                <span className="text-base font-semibold uppercase tracking-wider text-slate-300">
+                <Terminal className="size-4 text-[#FFB010]" />
+                <span className="text-base font-semibold uppercase tracking-wider text-[#E6D2A3]">
                   WebMCP Live Test Runner
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <Input
-                  className="h-8 w-44 border-slate-700 bg-slate-900 font-mono text-base text-slate-100 placeholder:text-slate-500"
+                  className="h-8 w-44 border-[#5C5038] bg-[#1E1911] font-mono text-base text-[#FFF9E8] placeholder:text-[#DDC58B]/70"
                   onChange={(e) => setTestQuery(e.target.value)}
                   placeholder="公司名稱或股號 (2330)"
                   value={testQuery}
@@ -307,11 +307,11 @@ function Skill() {
               </div>
             </div>
             {testOutput ? (
-              <pre className="mt-3 max-h-48 overflow-auto rounded-lg bg-slate-900/90 p-3 font-mono text-base text-slate-200">
+              <pre className="mt-3 max-h-48 overflow-auto rounded-lg bg-[#1E1911] p-3 font-mono text-base text-[#FFF0CC]">
                 <code>{testOutput}</code>
               </pre>
             ) : (
-              <p className="mt-2 text-base text-slate-400">
+              <p className="mt-2 text-base text-[#E6D2A3]">
                 點擊上方工具的「測試」按鈕，即可在當前瀏覽器環境直接執行 WebMCP 函式並檢視輸出。
               </p>
             )}
@@ -334,7 +334,7 @@ function Skill() {
               <p className="mt-1 text-base text-muted-foreground">
                 結合完全開源免登入之政府電子採購網累積倉儲{" "}
                 <a
-                  className="inline-flex items-center gap-0.5 text-primary underline underline-offset-4"
+                  className="inline-flex items-center gap-0.5 text-[#9A3412] underline underline-offset-4"
                   href="https://taiwan-tender.david888.com/"
                   rel="noreferrer"
                   target="_blank"
@@ -359,7 +359,7 @@ function Skill() {
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-border/70 bg-card p-4">
               <div className="flex items-center gap-2 font-semibold text-foreground text-base">
-                <Building2 className="size-4 text-primary" />
+                <Building2 className="size-4 text-[#9A3412]" />
                 <span>集團穿透 × 標案勝率</span>
               </div>
               <p className="mt-2 text-base leading-6 text-muted-foreground">
@@ -369,7 +369,7 @@ function Skill() {
 
             <div className="rounded-xl border border-border/70 bg-card p-4">
               <div className="flex items-center gap-2 font-semibold text-foreground text-base">
-                <Sparkles className="size-4 text-amber-500" />
+                <Sparkles className="size-4 text-[#9A3412]" />
                 <span>同業競標 × 底價落點</span>
               </div>
               <p className="mt-2 text-base leading-6 text-muted-foreground">
@@ -389,28 +389,28 @@ function Skill() {
           </div>
 
           {/* Open API Command Box */}
-          <div className="rounded-xl border border-border/80 bg-slate-950 p-4 text-slate-100">
+          <div className="rounded-xl border border-[#4a3f2d] bg-[#2B251A] p-4 text-[#FFF9E8]">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
-                <Terminal className="size-4 text-emerald-400" />
-                <span className="text-base font-semibold uppercase tracking-wider text-slate-300">
+                <Terminal className="size-4 text-[#FFB010]" />
+                <span className="text-base font-semibold uppercase tracking-wider text-[#E6D2A3]">
                   免認證靜態分片 JSON API 範例
                 </span>
               </div>
               <Button
-                className="h-7 text-base text-slate-200 hover:text-white"
+                className="h-7 text-base text-[#FFF0CC] hover:bg-white/10 hover:text-[#FFF9E8]"
                 onClick={copyCmd}
                 size="sm"
                 variant="ghost"
               >
-                {copiedCmd ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
+                {copiedCmd ? <Check className="size-3.5 text-[#FFB010]" /> : <Copy className="size-3.5" />}
                 {copiedCmd ? "已複製命令" : "複製命令"}
               </Button>
             </div>
-            <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900/90 p-3 font-mono text-base text-emerald-300">
+            <pre className="mt-2 overflow-x-auto rounded-lg bg-[#1E1911] p-3 font-mono text-base text-[#FFB010]">
               <code>curl -s https://raw.githubusercontent.com/tbdavid2019/pcc-actions-probe/intel-latest/data/intel/summary.json | jq .</code>
             </pre>
-            <p className="mt-2 text-base text-slate-400">
+            <p className="mt-2 text-base text-[#E6D2A3]">
               免 API Key、免註冊；所有代理皆可直接以 HTTP GET 讀取 <code>by_id/&lt;00..99&gt;.json</code> 與 <code>open_tenders.json.gz</code>。
             </p>
           </div>
@@ -444,7 +444,7 @@ function Skill() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Bot className="size-4 text-primary" />
+                <Bot className="size-4 text-[#9A3412]" />
                 SKILL.md (遠端 HTTP GET Agent Skill 規範)
               </CardTitle>
               <p className="mt-1 text-base text-muted-foreground">
@@ -464,7 +464,7 @@ function Skill() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <pre className="max-h-[65vh] overflow-auto whitespace-pre-wrap break-words bg-slate-950 p-5 text-base leading-6 text-slate-100 sm:p-6">
+          <pre className="max-h-[65vh] overflow-auto whitespace-pre-wrap break-words bg-[#2B251A] p-5 text-base leading-6 text-[#FFF9E8] sm:p-6">
             <code>{skillContent}</code>
           </pre>
         </CardContent>

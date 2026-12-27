@@ -22,7 +22,7 @@ import { useCompany } from "context/CompanyContext";
 function NetworkStat({ icon: Icon, label, value }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-background/70 px-4 py-3">
-      <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <span className="flex size-9 items-center justify-center rounded-lg bg-[#FFF0CC] text-[#9A3412]">
         <Icon className="size-4" />
       </span>
       <div>
@@ -46,14 +46,14 @@ function CompanyCard({ aliases, listing, name, connected, hasCompanyRecord, onCl
           {listing && <Badge className="shrink-0 font-mono text-base" variant="secondary">{listing.code}</Badge>}
         </span>
         <span className="mt-1 flex items-center gap-1.5 text-base text-muted-foreground">
-          <span className={`size-1.5 rounded-full ${connected ? "bg-emerald-500" : "bg-slate-300"}`} />
+          <span className={`size-1.5 rounded-full ${connected ? "bg-emerald-500" : "bg-[#DDC58B]"}`} />
           {connected ? "Connected entity" : hasCompanyRecord ? "Company record" : "Indexed entity"}
         </span>
         {aliases.length > 0 && (
-          <span className="mt-1 block truncate text-base text-primary">{aliases.join(" · ")}</span>
+          <span className="mt-1 block truncate text-base text-[#9A3412]">{aliases.join(" · ")}</span>
         )}
       </span>
-      <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition group-hover:text-primary" />
+      <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition group-hover:text-[#9A3412]" />
     </button>
   );
 }
@@ -199,7 +199,7 @@ function CompanyList() {
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Building2 className="size-4 text-primary" />
+                <Building2 className="size-4 text-[#9A3412]" />
                 Company and entity index
               </CardTitle>
               <p className="mt-1 text-base text-muted-foreground">
