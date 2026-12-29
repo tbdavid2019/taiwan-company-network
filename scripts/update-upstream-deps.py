@@ -208,8 +208,55 @@ def update_npm_packages() -> tuple[list[tuple[str, str, str, str]], list[tuple[s
                 updated.append(("overrides", pkg_name, base, latest))
 
     if updated:
+        orig_pkg_text = PACKAGE.read_text(encoding="utf-8")
+        orig_lock_text = LOCKFILE.read_text(encoding="utf-8")
         PACKAGE.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        subprocess.run(["npm", "install"], cwd=ROOT, check=True, timeout=300)
+        try:
+            subprocess.run(["npm", "install"], cwd=ROOT, check=True, timeout=300)
+        except subprocess.CalledProcessError:
+            PACKAGE.write_text(orig_pkg_text, encoding="utf-8")
+            LOCKFILE.write_text(orig_lock_text, encoding="utf-8")
+            accepted: list[tuple[str, str, str, str]] = []
+            # 依序單獨驗證每個套件更新（家族套件群組維持同步）
+            work_pkg = json.loads(orig_pkg_text)
+            remaining = list(updated)
+            idx = 0
+            while idx < len(remaining):
+                sec, pkg_name, old_v, new_v = remaining[idx]
+                group = [
+                    u for u in remaining[idx:]
+                    if u[0] == sec and u[3] == new_v and any(
+                        pkg_name in fam and u[1] in fam for fam in ALIGNED_FAMILIES.values()
+                    )
+                ]
+                if not group:
+                    group = [(sec, pkg_name, old_v, new_v)]
+                    idx += 1
+                else:
+                    # 跳過同家族已納入群組的項目
+                    group_keys = {(g[0], g[1]) for g in group}
+                    remaining = [u for j, u in enumerate(remaining) if j < idx or (u[0], u[1]) not in group_keys]
+
+                prev_pkg_snapshot = json.dumps(work_pkg, ensure_ascii=False, indent=2) + "\n"
+                prev_lock_snapshot = LOCKFILE.read_text(encoding="utf-8")
+                for g_sec, g_pkg, _old, g_new in group:
+                    container = work_pkg.get("overrides", {}) if g_sec == "overrides" else work_pkg.get(g_sec, {})
+                    old_spec = container.get(g_pkg, "")
+                    sp = split_spec(old_spec)
+                    prefix = sp[0] if sp else "^"
+                    container[g_pkg] = f"{prefix}{g_new}"
+
+                PACKAGE.write_text(json.dumps(work_pkg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                try:
+                    subprocess.run(["npm", "install"], cwd=ROOT, check=True, timeout=300)
+                    accepted.extend(group)
+                except subprocess.CalledProcessError:
+                    work_pkg = json.loads(prev_pkg_snapshot)
+                    PACKAGE.write_text(prev_pkg_snapshot, encoding="utf-8")
+                    LOCKFILE.write_text(prev_lock_snapshot, encoding="utf-8")
+                    for _g_sec, g_pkg, g_old, g_new in group:
+                        skipped_majors.append((g_pkg, f"{g_old} -> {g_new} (peer conflict)"))
+            updated = accepted
 
     return updated, skipped_majors
 
