@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 2026-12-29
+
+- **每週上游相依套件自動更新 (Weekly Upstream Update)**:
+  - NPM 相依更新：`react` (`19.2.7` → `19.3.1`), `react-dom` (`19.2.7` → `19.3.1`), `tailwindcss` (`4.3.3` → `4.3.5`), `@tailwindcss/vite` (`4.3.3` → `4.3.5`), `@base-ui/react` (`1.6.0` → `1.10.0`), `lucide-react` (`1.25.0` → `1.96.0`), `react-router-dom` (`7.18.5` → `7.18.8`), `tailwind-merge` (`3.6.0` → `3.7.3`), `tw-animate-css` (`1.4.0` → `1.5.0`), `@types/react` (`19.2.17` → `19.3.4`), `@types/react-dom` (`19.2.3` → `19.3.0`), `shadcn` (`4.23.0` → `4.24.1`), `vite` (`8.4.4` → `8.4.6`), `postcss-selector-parser` (`7.1.8` → `7.2.1`)
+  - Python `requirements.txt` 更新：`Flask` (`3.0.0` → `3.1.3`), `flask-cors` (`4.0.0` → `4.0.2`), `gevent` (`24.2.1` → `24.11.1`)
+
 ## 2026-10-15
 
 - **ToBid 政府標案與採購歷程整合 (Government Procurement Intelligence)**:
