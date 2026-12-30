@@ -1,0 +1,1 @@
+import{C as e,S as t,m as n}from"./index-CpzcLynQ.js";var r={name:`arrow-up-right`,size:24,node:[[`path`,{d:`M7 7h10v10`,key:`1tivn9`}],[`path`,{d:`M7 17 17 7`,key:`1vkiza`}]]};r.node;var i=t(r),a=e();function o({className:e,...t}){return a.jsx(`div`,{"data-slot":`skeleton`,className:n(`animate-pulse rounded-md bg-muted`,e),...t})}export{i as n,o as t};
