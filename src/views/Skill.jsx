@@ -115,7 +115,7 @@ function Skill() {
 
   const copyCmd = async () => {
     await navigator.clipboard.writeText(
-      "curl -s https://raw.githubusercontent.com/tbdavid2019/pcc-actions-probe/intel-latest/data/intel/summary.json | jq .",
+      'curl -s -H "Authorization: Bearer YOUR_API_KEY" "https://tender-api.david888.com/v1/awards/today?listed=group" | jq .',
     );
     setCopiedCmd(true);
     window.setTimeout(() => setCopiedCmd(false), 1800);
@@ -328,29 +328,29 @@ function Skill() {
                 <Landmark className="size-4 text-[#2f7d6d]" />
                 <CardTitle className="text-base">生態夥伴聯動：台灣政府標案情報 (`taiwan-tender`)</CardTitle>
                 <Badge className="font-mono text-base" variant="secondary">
-                  Open JSON / Free
+                  API Gateway · Device Key
                 </Badge>
               </div>
               <p className="mt-1 text-base text-muted-foreground">
-                結合完全開源免登入之政府電子採購網累積倉儲{" "}
+                串接{" "}
                 <a
                   className="inline-flex items-center gap-0.5 text-[#9A3412] underline underline-offset-4"
-                  href="https://taiwan-tender.david888.com/"
+                  href="https://taiwan-tender.david888.com/?tab=awards"
                   rel="noreferrer"
                   target="_blank"
                 >
                   台灣標案平台 (taiwan-tender) <ExternalLink className="size-3" />
                 </a>
-                ，讓 AI 代理同時具備「企業集團股權結構」與「招標商機、勝率與競標對手」之全方位調查能力。
+                ，讓 AI 代理與股市分析工具同時具備「企業集團股權結構」與「當日決標、上市櫃集團得標、勝率與競標對手」之全方位調查能力。
               </p>
             </div>
             <a
               className="inline-flex items-center gap-1.5 text-base font-medium text-muted-foreground hover:text-foreground"
-              href="https://github.com/tbdavid2019/pcc-actions-probe"
+              href="https://taiwan-tender.david888.com/?tab=awards"
               rel="noreferrer"
               target="_blank"
             >
-              pcc-actions-probe 資料源 <ExternalLink className="size-3" />
+              領取裝置 API Key <ExternalLink className="size-3" />
             </a>
           </div>
         </CardHeader>
@@ -363,7 +363,7 @@ function Skill() {
                 <span>集團穿透 × 標案勝率</span>
               </div>
               <p className="mt-2 text-base leading-6 text-muted-foreground">
-                先由本專案取得企業 8 碼統一編號，再依前兩碼查詢 <code>by_id/&lt;prefix&gt;.json</code> 查閱該企業與關聯子公司的得標率與累計金額。
+                先由本專案取得企業 8 碼統一編號與上市櫃關聯，再查詢標案 API 取得該企業與關聯子公司的當日得標與歷史勝率。
               </p>
             </div>
 
@@ -380,21 +380,21 @@ function Skill() {
             <div className="rounded-xl border border-border/70 bg-card p-4">
               <div className="flex items-center gap-2 font-semibold text-foreground text-base">
                 <ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400" />
-                <span>招標公告 × 跨日商機</span>
+                <span>今日決標 × 上市櫃追蹤</span>
               </div>
               <p className="mt-2 text-base leading-6 text-muted-foreground">
-                透過 <code>open_tenders.json.gz</code> 與每日自動更新之 <code>.jsonl.gz</code>，免驗證碼即可即時過濾最新工程、財物與勞務招標商機。
+                透過 <code>tender-api.david888.com</code> 即時取得當日決標名單、統一編號、金額與 TWSE/TPEx 上市櫃主體／分／子公司對照。
               </p>
             </div>
           </div>
 
-          {/* Open API Command Box */}
+          {/* Tender API Gateway Command Box */}
           <div className="rounded-xl border border-[#4a3f2d] bg-[#2B251A] p-4 text-[#FFF9E8]">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <Terminal className="size-4 text-[#FFB010]" />
                 <span className="text-base font-semibold uppercase tracking-wider text-[#E6D2A3]">
-                  免認證靜態分片 JSON API 範例
+                  Taiwan Tender JSON API 範例（支援裝置 API Key 額度管理）
                 </span>
               </div>
               <Button
@@ -408,10 +408,10 @@ function Skill() {
               </Button>
             </div>
             <pre className="mt-2 overflow-x-auto rounded-lg bg-[#1E1911] p-3 font-mono text-base text-[#FFB010]">
-              <code>curl -s https://raw.githubusercontent.com/tbdavid2019/pcc-actions-probe/intel-latest/data/intel/summary.json | jq .</code>
+              <code>curl -s -H "Authorization: Bearer YOUR_API_KEY" "https://tender-api.david888.com/v1/awards/today?listed=group" | jq .</code>
             </pre>
             <p className="mt-2 text-base text-[#E6D2A3]">
-              免 API Key、免註冊；所有代理皆可直接以 HTTP GET 讀取 <code>by_id/&lt;00..99&gt;.json</code> 與 <code>open_tenders.json.gz</code>。
+              目前試用期未帶 Key 限每 IP 每日 30 次；可至 <a className="underline text-[#FFB010]" href="https://taiwan-tender.david888.com/?tab=awards" rel="noreferrer" target="_blank">taiwan-tender.david888.com</a> 領取每裝置 1 組免費試用 Key（含 1,000 次額度，未來認 Key 儲值）。
             </p>
           </div>
 
