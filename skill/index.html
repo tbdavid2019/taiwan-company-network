@@ -59,14 +59,14 @@ For 中聯油脂股份有限公司:
 - Confirm the selected result matches the intended company.
 - State that relationships are index links, not independently verified ownership claims.
 
-## Ecosystem Integration: Government Procurement (ToBid MCP)
+## Ecosystem Integration: Government Procurement (`taiwan-tender`)
 
-When corporate group analysis requires government contracting and public procurement intelligence, pair this Skill with the free, public ToBid Procurement MCP:
-- **MCP Endpoint**: `https://api.tobid.tw/mcp` (Streamable HTTP, public, no registration or API key required)
-- **Setup for Claude Code**: `claude mcp add --transport http tobid https://api.tobid.tw/mcp`
+When corporate group analysis requires government contracting and public procurement intelligence, pair this Skill with `https://taiwan-tender.david888.com/v1/`:
+- **Listed Company Tax-ID Mapping**: `GET https://taiwan-company-network.david888.com/api/v1/listed-by-tax-id.json` (8-digit tax IDs for TWSE/TPEx companies and corporate affiliates)
+- **Procurement API Gateway**: `https://taiwan-tender.david888.com/v1/awards/today?listed=group`, `/v1/awards/recent-listed`, `/v1/listed-companies` (supports per-device trial API Key via `Authorization: Bearer &lt;API_KEY&gt;`; claim at `https://taiwan-tender.david888.com/?tab=awards`)
 - **Multi-Tool Agent Workflow**:
-  1. Use this Skill's sharded GET API to uncover an enterprise's corporate network (parent flagship, operating subsidiaries, joint ventures).
-  2. Call ToBid MCP tools (`vendor_report`, `search_tenders`, `vendor_compliance`) on each entity to inspect historical government contract awards, top client agencies, bidding win-rates, and Public Procurement Act Article 101 sanction/debarment records.
+  1. Use this Skill's sharded GET API to uncover an enterprise's 8-digit tax ID and corporate network (parent flagship, operating subsidiaries, joint ventures).
+  2. Query `https://taiwan-tender.david888.com/v1/` (and company win-rate profiles on `https://taiwan-tender.david888.com/?tab=intel&amp;company=&lt;8-digit-tax-id&gt;`) to inspect same-day listed awards, historical win rates, single-bid ratios, floor-price ratios, and head-to-head competitors.
 
 </code></pre></main></body>
 </html>
