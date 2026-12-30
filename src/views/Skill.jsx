@@ -115,7 +115,7 @@ function Skill() {
 
   const copyCmd = async () => {
     await navigator.clipboard.writeText(
-      'curl -s -H "Authorization: Bearer YOUR_API_KEY" "https://tender-api.david888.com/v1/awards/today?listed=group" | jq .',
+      'curl -s -H "Authorization: Bearer YOUR_API_KEY" "https://taiwan-tender.david888.com/v1/awards/today?listed=group" | jq .',
     );
     setCopiedCmd(true);
     window.setTimeout(() => setCopiedCmd(false), 1800);
@@ -383,7 +383,7 @@ function Skill() {
                 <span>今日決標 × 上市櫃追蹤</span>
               </div>
               <p className="mt-2 text-base leading-6 text-muted-foreground">
-                透過 <code>tender-api.david888.com</code> 即時取得當日決標名單、統一編號、金額與 TWSE/TPEx 上市櫃主體／分／子公司對照。
+                透過 <code>taiwan-tender.david888.com/v1</code> 即時取得當日決標名單、統一編號、金額與 TWSE/TPEx 上市櫃主體／分／子公司對照。
               </p>
             </div>
           </div>
@@ -408,7 +408,7 @@ function Skill() {
               </Button>
             </div>
             <pre className="mt-2 overflow-x-auto rounded-lg bg-[#1E1911] p-3 font-mono text-base text-[#FFB010]">
-              <code>curl -s -H "Authorization: Bearer YOUR_API_KEY" "https://tender-api.david888.com/v1/awards/today?listed=group" | jq .</code>
+              <code>curl -s -H "Authorization: Bearer YOUR_API_KEY" "https://taiwan-tender.david888.com/v1/awards/today?listed=group" | jq .</code>
             </pre>
             <p className="mt-2 text-base text-[#E6D2A3]">
               目前試用期未帶 Key 限每 IP 每日 30 次；可至 <a className="underline text-[#FFB010]" href="https://taiwan-tender.david888.com/?tab=awards" rel="noreferrer" target="_blank">taiwan-tender.david888.com</a> 領取每裝置 1 組免費試用 Key（含 1,000 次額度，未來認 Key 儲值）。
