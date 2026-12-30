@@ -51,8 +51,22 @@ function AdminNavbar({ onMenuClick }) {
     navigate(`/graph?company=${encodeURIComponent(name)}`);
   };
   const submitSearch = () => {
-    if (matches[0]) openCompany(matches[0]);
-    else if (query.trim()) openCompany(query.trim());
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    const exactAlias = aliases[trimmed]?.[0]?.name || aliases[trimmed.toUpperCase()]?.[0]?.name;
+    if (exactAlias) return openCompany(exactAlias);
+    if (graph[trimmed]) return openCompany(trimmed);
+    const term = trimmed.toLocaleLowerCase();
+    for (const [alias, records] of Object.entries(aliases)) {
+      if (alias.toLocaleLowerCase().includes(term) && records?.[0]?.name) {
+        return openCompany(records[0].name);
+      }
+    }
+    if (deferredQuery === query && matches[0]) return openCompany(matches[0]);
+    for (const name of Object.keys(graph)) {
+      if (name.toLocaleLowerCase().includes(term)) return openCompany(name);
+    }
+    openCompany(trimmed);
   };
   const isGraph = location.pathname.includes("/graph");
 

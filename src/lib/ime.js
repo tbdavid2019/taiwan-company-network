@@ -19,17 +19,22 @@ export function isImeKeyEvent(event) {
 export function createImeGuard({ now = () => Date.now(), graceMs = 100 } = {}) {
   let composing = false;
   let lastEndedAt = -Infinity;
-  let blockNextSubmit = false;
+  let lastBlockedEnterAt = -Infinity;
 
   const inPostCompositionGrace = () => {
     const elapsed = now() - lastEndedAt;
     return elapsed >= 0 && elapsed < graceMs;
   };
 
+  const inBlockedEnterGrace = () => {
+    const elapsed = now() - lastBlockedEnterAt;
+    return elapsed >= 0 && elapsed < graceMs;
+  };
+
   return {
     onCompositionStart() {
       composing = true;
-      blockNextSubmit = false;
+      lastBlockedEnterAt = -Infinity;
     },
     onCompositionEnd() {
       composing = false;
@@ -41,10 +46,10 @@ export function createImeGuard({ now = () => Date.now(), graceMs = 100 } = {}) {
     handleEnterKeyDown(event, onConfirm) {
       if (!event || event.key !== "Enter") return false;
       if (composing || isImeKeyEvent(event) || inPostCompositionGrace()) {
-        blockNextSubmit = true;
+        lastBlockedEnterAt = now();
         return false;
       }
-      blockNextSubmit = false;
+      lastBlockedEnterAt = -Infinity;
       event.preventDefault?.();
       if (typeof onConfirm === "function") {
         onConfirm(event);
@@ -52,8 +57,8 @@ export function createImeGuard({ now = () => Date.now(), graceMs = 100 } = {}) {
       return true;
     },
     shouldIgnoreSubmit() {
-      const blocked = blockNextSubmit || composing || inPostCompositionGrace();
-      blockNextSubmit = false;
+      const blocked = inBlockedEnterGrace() || composing || inPostCompositionGrace();
+      lastBlockedEnterAt = -Infinity;
       return blocked;
     },
   };

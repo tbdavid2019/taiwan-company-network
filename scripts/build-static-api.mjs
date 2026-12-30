@@ -50,16 +50,22 @@ export function buildListedTaxIdIndex({ aliases, details, graph, generatedAt = n
     const children = graph?.[listedName]?.out || [];
     for (const childName of children) {
       if (byName.has(childName)) continue;
+      // Exclude reciprocal / cross-holding parent companies where childName also invests in listedName
+      const childOut = graph?.[childName]?.out || [];
+      if (childOut.includes(listedName)) continue;
       const detail = details?.[childName];
       const rawId = detail?.id ? String(detail.id).replace(/\D/g, "") : "";
       if (!rawId || rawId.length > 8) continue;
       const childTaxId = rawId.padStart(8, "0");
       if (byTaxId[childTaxId]) continue;
       if (!affiliatedByTaxId[childTaxId]) {
+        const totalDirectors = Array.isArray(graph?.[childName]?.in) ? graph[childName].in.length : 1;
         affiliatedByTaxId[childTaxId] = {
           tax_id: childTaxId,
           name: childName,
           webUrl: `${SITE_URL}/graph?company=${encodeURIComponent(childName)}`,
+          totalCorporateDirectors: totalDirectors,
+          relationshipType: totalDirectors <= 1 ? "sole_corporate_director" : "shared_affiliate",
           parents: [],
         };
       }
@@ -75,6 +81,9 @@ export function buildListedTaxIdIndex({ aliases, details, graph, generatedAt = n
         });
       }
     }
+  }
+  for (const entry of Object.values(affiliatedByTaxId)) {
+    entry.parents.sort((a, b) => a.code.localeCompare(b.code));
   }
 
   return {

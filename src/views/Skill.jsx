@@ -99,35 +99,42 @@ function Skill() {
     setMcpApi(api);
     setMcpStatus(context ? "ready" : "unsupported");
 
+    let active = true;
     Promise.all([loadGraph(), loadCompanyDetails(), loadCompanyAliases()])
       .then(([graph, details, aliases]) => {
+        if (!active) return;
         const index = buildCompanyToolIndex({ aliases, details, graph });
         setToolIndex(index);
       })
       .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const copySkill = async () => {
-    await navigator.clipboard.writeText(skillContent);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+  const safeCopy = async (text, onCopied) => {
+    try {
+      await navigator.clipboard?.writeText(text);
+      onCopied(true);
+      window.setTimeout(() => onCopied(false), 1800);
+    } catch {
+      // Clipboard may be blocked in non-secure or restricted contexts
+    }
   };
 
-  const copyCmd = async () => {
-    await navigator.clipboard.writeText(
+  const copySkill = () => safeCopy(skillContent, setCopied);
+
+  const copyCmd = () =>
+    safeCopy(
       'curl -s -H "Authorization: Bearer YOUR_API_KEY" "https://taiwan-tender.david888.com/v1/awards/today?listed=group" | jq .',
+      setCopiedCmd,
     );
-    setCopiedCmd(true);
-    window.setTimeout(() => setCopiedCmd(false), 1800);
-  };
 
-  const copyPrompt = async () => {
-    const promptText =
-      "請先透過 taiwan-company-network 查出目標企業的 8 碼統編與核心上下游關聯企業，接著讀取 pcc-actions-probe 分片 API（by_id/<統編前兩碼>.json），分析各關聯企業近年的政府標案勝率、單一投標率、得標總額、底價落點與同場競標對手。";
-    await navigator.clipboard.writeText(promptText);
-    setCopiedPrompt(true);
-    window.setTimeout(() => setCopiedPrompt(false), 1800);
-  };
+  const copyPrompt = () =>
+    safeCopy(
+      "請先透過 taiwan-company-network 查出目標企業的 8 碼統編與核心上下游關聯企業，接著呼叫 https://taiwan-tender.david888.com/v1/awards/today?listed=group（或查詢 https://taiwan-tender.david888.com/?tab=intel&company=<8碼統編>），分析各關聯企業近年的政府標案勝率、單一投標率、得標總額、底價落點與同場競標對手。",
+      setCopiedPrompt,
+    );
 
   const downloadSkill = () => {
     const url = URL.createObjectURL(new Blob([skillContent], { type: "text/markdown;charset=utf-8" }));
@@ -326,7 +333,7 @@ function Skill() {
             <div>
               <div className="flex items-center gap-2">
                 <Landmark className="size-4 text-[#2f7d6d]" />
-                <CardTitle className="text-base">生態夥伴聯動：台灣政府標案情報 (`taiwan-tender`)</CardTitle>
+                <CardTitle className="text-base">生態夥伴聯動：台灣政府標案情報（taiwan-tender）</CardTitle>
                 <Badge className="font-mono text-base" variant="secondary">
                   API Gateway · Device Key
                 </Badge>
@@ -432,7 +439,7 @@ function Skill() {
               </Button>
             </div>
             <p className="mt-2 rounded-lg border border-border/60 bg-background/80 p-3 text-base leading-6 text-foreground/90">
-              「請先透過 taiwan-company-network 查出目標企業的 8 碼統編與核心上下游關聯企業，接著讀取 pcc-actions-probe 分片 API（by_id/&lt;統編前兩碼&gt;.json），分析各關聯企業近年的政府標案勝率、單一投標率、得標總額、底價落點與同場競標對手。」
+              「請先透過 taiwan-company-network 查出目標企業的 8 碼統編與核心上下游關聯企業，接著呼叫 https://taiwan-tender.david888.com/v1/awards/today?listed=group（或查詢 https://taiwan-tender.david888.com/?tab=intel&amp;company=&lt;8碼統編&gt;），分析各關聯企業近年的政府標案勝率、單一投標率、得標總額、底價落點與同場競標對手。」
             </p>
           </div>
         </CardContent>

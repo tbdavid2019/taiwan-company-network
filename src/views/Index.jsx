@@ -1,5 +1,5 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowUpRight,
   Building2,
@@ -20,6 +20,10 @@ import { loadCompanyAliases, loadCompanyDetails, loadGraph } from "@/lib/company
 import { useImeGuard } from "@/lib/ime";
 import { useCompany } from "context/CompanyContext";
 
+const zhCollator = new Intl.Collator("zh-Hant");
+const codeCollator = new Intl.Collator("en", { numeric: true });
+const VALID_MARKET_FILTERS = new Set(["all", "listed", "TWSE", "TPEx"]);
+
 function NetworkStat({ icon: Icon, label, value }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-background/70 px-4 py-3">
@@ -37,6 +41,7 @@ function NetworkStat({ icon: Icon, label, value }) {
 function ListingBadge({ listing }) {
   if (!listing) return null;
   const isTpex = listing.market === "TPEx";
+  const isTwse = listing.market === "TWSE";
   return (
     <Badge
       className={`shrink-0 font-mono text-sm ${
@@ -46,7 +51,7 @@ function ListingBadge({ listing }) {
       }`}
       variant="outline"
     >
-      {isTpex ? "上櫃" : "上市"} {listing.code}
+      {isTpex ? "上櫃" : isTwse ? "上市" : listing.market || "掛牌"} {listing.code}
     </Badge>
   );
 }
@@ -85,17 +90,29 @@ const MARKET_FILTERS = [
 
 function CompanyList() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { setCompanyDetails, setSelectedCompany } = useCompany();
   const [graph, setGraph] = useState({});
   const [details, setDetails] = useState({});
   const [aliases, setAliases] = useState({});
-  const [query, setQuery] = useState("");
-  const [marketFilter, setMarketFilter] = useState("all");
+  const [query, setQuery] = useState(() => searchParams.get("query") || "");
+  const [marketFilter, setMarketFilter] = useState(() => {
+    const raw = searchParams.get("market") || "all";
+    return VALID_MARKET_FILTERS.has(raw) ? raw : "all";
+  });
   const [visibleCount, setVisibleCount] = useState(24);
   const [isLoading, setIsLoading] = useState(true);
+  const [aliasesLoading, setAliasesLoading] = useState(true);
   const [error, setError] = useState("");
   const deferredQuery = useDeferredValue(query);
   const ime = useImeGuard();
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (query.trim()) next.set("query", query.trim());
+    if (marketFilter !== "all") next.set("market", marketFilter);
+    setSearchParams(next, { replace: true });
+  }, [marketFilter, query, setSearchParams]);
 
   useEffect(() => {
     setCompanyDetails(null);
@@ -127,6 +144,9 @@ function CompanyList() {
       })
       .catch(() => {
         // Alias matches are optional; registered names remain searchable.
+      })
+      .finally(() => {
+        if (active) setAliasesLoading(false);
       });
 
     return () => {
@@ -165,9 +185,17 @@ function CompanyList() {
         index.set(name, current);
       });
     });
-    index.forEach((records) => records.sort((left, right) => left.code.localeCompare(right.code, "en", { numeric: true })));
+    index.forEach((records) => records.sort((left, right) => codeCollator.compare(left.code, right.code)));
     return index;
   }, [aliases]);
+
+  const listedNamesSorted = useMemo(() => {
+    return [...listingsByName.keys()].sort((left, right) => {
+      const lc = listingsByName.get(left)?.[0]?.code || "";
+      const rc = listingsByName.get(right)?.[0]?.code || "";
+      return codeCollator.compare(lc, rc) || zhCollator.compare(left, right);
+    });
+  }, [listingsByName]);
 
   const stats = useMemo(() => {
     const connected = entities.filter((name) => {
@@ -189,32 +217,87 @@ function CompanyList() {
       .split(/\s+/)
       .filter(Boolean);
 
+    // Fast path for listed-only filters: iterate only the ~1,861 listed companies instead of 1.73M entities
+    if (marketFilter !== "all") {
+      return listedNamesSorted.filter((name) => {
+        const companyListings = listingsByName.get(name) || [];
+        if (marketFilter === "TWSE" && !companyListings.some((l) => l.market === "TWSE")) return false;
+        if (marketFilter === "TPEx" && !companyListings.some((l) => l.market === "TPEx")) return false;
+        if (!terms.length) return true;
+        const normalized = name.toLocaleLowerCase();
+        const companyAliases = aliasesByName.get(name) || [];
+        return terms.every((term) => (
+          normalized.includes(term) || companyAliases.some((alias) => alias.toLocaleLowerCase().includes(term))
+        ));
+      });
+    }
+
+    // Fast path for default unfiltered view: put sorted listed companies first without blocking UI sorting 1.73M strings
+    if (!terms.length) {
+      const listedSet = new Set(listedNamesSorted);
+      const unlisted = entities.filter((name) => !listedSet.has(name));
+      return [...listedNamesSorted, ...unlisted];
+    }
+
     const matches = entities.filter((name) => {
-      const companyListings = listingsByName.get(name) || [];
-      if (marketFilter === "listed" && companyListings.length === 0) return false;
-      if (marketFilter === "TWSE" && !companyListings.some((l) => l.market === "TWSE")) return false;
-      if (marketFilter === "TPEx" && !companyListings.some((l) => l.market === "TPEx")) return false;
-      if (!terms.length) return true;
       const normalized = name.toLocaleLowerCase();
       const companyAliases = aliasesByName.get(name) || [];
       return terms.every((term) => (
         normalized.includes(term) || companyAliases.some((alias) => alias.toLocaleLowerCase().includes(term))
       ));
     });
+    if (matches.length > 5000) {
+      // Prioritize listed matches without sorting huge intermediate result sets on main thread
+      const listedMatches = [];
+      const otherMatches = [];
+      for (const name of matches) {
+        if (listingsByName.has(name)) listedMatches.push(name);
+        else otherMatches.push(name);
+      }
+      listedMatches.sort((a, b) =>
+        codeCollator.compare(listingsByName.get(a)?.[0]?.code || "", listingsByName.get(b)?.[0]?.code || ""),
+      );
+      return [...listedMatches, ...otherMatches];
+    }
     return matches.sort((left, right) => {
       const leftListing = listingsByName.get(left)?.[0];
       const rightListing = listingsByName.get(right)?.[0];
       if (Boolean(leftListing) !== Boolean(rightListing)) return leftListing ? -1 : 1;
-      if (leftListing && rightListing) return leftListing.code.localeCompare(rightListing.code, "en", { numeric: true });
-      return left.localeCompare(right, "zh-Hant");
+      if (leftListing && rightListing) return codeCollator.compare(leftListing.code, rightListing.code);
+      return zhCollator.compare(left, right);
     });
-  }, [aliasesByName, deferredQuery, entities, listingsByName, marketFilter]);
+  }, [aliasesByName, deferredQuery, entities, listedNamesSorted, listingsByName, marketFilter]);
 
   const openEntity = (name) => {
     setSelectedCompany(name);
     setCompanyDetails(details[name] || null);
     navigate(`/graph?company=${encodeURIComponent(name)}`);
   };
+
+  const resolveTopMatchSync = (rawText) => {
+    const trimmed = String(rawText || "").trim();
+    if (!trimmed) return filteredEntities[0] || "";
+    const exactAlias = aliases[trimmed]?.[0]?.name || aliases[trimmed.toUpperCase()]?.[0]?.name;
+    if (exactAlias) return exactAlias;
+    if (graph[trimmed] || details[trimmed]) return trimmed;
+    const terms = trimmed.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    for (const [alias, records] of Object.entries(aliases)) {
+      const low = alias.toLocaleLowerCase();
+      if (terms.every((t) => low.includes(t)) && records?.[0]?.name) {
+        return records[0].name;
+      }
+    }
+    if (deferredQuery === rawText && filteredEntities.length > 0) {
+      return filteredEntities[0];
+    }
+    for (const name of entities) {
+      const low = name.toLocaleLowerCase();
+      if (terms.every((t) => low.includes(t))) return name;
+    }
+    return "";
+  };
+
+  const waitingForAliases = marketFilter !== "all" && aliasesLoading;
 
   return (
     <div className="fade-in">
@@ -240,9 +323,11 @@ function CompanyList() {
                 Company and entity index
               </CardTitle>
               <p className="mt-1 text-base text-muted-foreground">
-                {query || marketFilter !== "all"
-                  ? `${filteredEntities.length.toLocaleString()} matches`
-                  : "Search company records and the relationship index"}
+                {waitingForAliases
+                  ? "Loading listed company index..."
+                  : query || marketFilter !== "all"
+                    ? `${filteredEntities.length.toLocaleString()} matches`
+                    : "Search company records and the relationship index"}
               </p>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {MARKET_FILTERS.map((opt) => (
@@ -268,9 +353,8 @@ function CompanyList() {
               onSubmit={(event) => {
                 event.preventDefault();
                 if (ime.shouldIgnoreSubmit()) return;
-                if (filteredEntities.length > 0) {
-                  openEntity(filteredEntities[0]);
-                }
+                const hit = resolveTopMatchSync(query);
+                if (hit) openEntity(hit);
               }}
               role="search"
               tooldescription="Search Taiwan companies and legal entities in the directory by registered name, stock code, or alias"
@@ -289,9 +373,8 @@ function CompanyList() {
                 onCompositionStart={ime.onCompositionStart}
                 onKeyDown={(event) =>
                   ime.handleEnterKeyDown(event, () => {
-                    if (filteredEntities.length > 0) {
-                      openEntity(filteredEntities[0]);
-                    }
+                    const hit = resolveTopMatchSync(query);
+                    if (hit) openEntity(hit);
                   })
                 }
                 placeholder="Search by registered company name..."
@@ -318,17 +401,17 @@ function CompanyList() {
         </CardHeader>
 
         <CardContent className="p-5 sm:p-6">
-          {isLoading && (
+          {(isLoading || waitingForAliases) && (
             <Skeleton className="h-44 w-full rounded-xl" />
           )}
 
-          {!isLoading && error && (
+          {!isLoading && !waitingForAliases && error && (
             <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-5 text-base text-destructive">
               {error}
             </div>
           )}
 
-          {!isLoading && !error && filteredEntities.length === 0 && (
+          {!isLoading && !waitingForAliases && !error && filteredEntities.length === 0 && (
             <div className="rounded-xl border border-dashed border-border p-12 text-center">
               <Search className="mx-auto size-8 text-muted-foreground" />
               <p className="mt-3 font-medium">No entities found</p>
@@ -336,7 +419,7 @@ function CompanyList() {
             </div>
           )}
 
-          {!isLoading && !error && filteredEntities.length > 0 && (
+          {!isLoading && !waitingForAliases && !error && filteredEntities.length > 0 && (
             <>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredEntities.slice(0, visibleCount).map((name) => {

@@ -27,18 +27,15 @@ export async function gunzipJson(response) {
   if (contentType.includes("application/json")) {
     return response.json();
   }
-  if (typeof DecompressionStream === "function" && response.body) {
-    try {
-      const ds = new DecompressionStream("gzip");
-      const decompressedStream = response.body.pipeThrough(ds);
-      const text = await new Response(decompressedStream).text();
-      return JSON.parse(text);
-    } catch {
-      // Fall back to plain JSON text when response wasn't gzipped in tests/proxies
-    }
+  const buf = new Uint8Array(await response.arrayBuffer());
+  const isGzip = buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b;
+  if (isGzip && typeof DecompressionStream === "function") {
+    const ds = new DecompressionStream("gzip");
+    const stream = new Blob([buf]).stream().pipeThrough(ds);
+    const text = await new Response(stream).text();
+    return JSON.parse(text);
   }
-  const text = await response.text();
-  return JSON.parse(text);
+  return JSON.parse(new TextDecoder("utf-8").decode(buf));
 }
 
 /**
@@ -65,6 +62,7 @@ export async function fetchTwCompanyRecord(taxId, options = {}) {
         if (res.status === 404) return null;
         return await gunzipJson(res);
       } catch {
+        shardCache.delete(cacheKey);
         return null;
       }
     })();

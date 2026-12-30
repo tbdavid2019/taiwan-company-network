@@ -25,18 +25,20 @@ export function wrapGraphLabel(value, size = FONT_SIZE, maximumWidth = 168) {
 
 export function graphNodeGeometry(node) {
   const isRoot = Boolean(node.data?.isRoot);
+  const hasListing = Boolean(node.data?.listing);
   const radius = node.data?.radius || (isRoot ? 22 : 16);
   const fontSize = isRoot ? 16 : FONT_SIZE;
   const lineHeight = isRoot ? 20 : LINE_HEIGHT;
+  const labelOffset = hasListing ? 24 : 12;
   const lines = wrapGraphLabel(node.data?.name || node.id, fontSize);
   const lineWidth = Math.max(...lines.map(line => Array.from(line).reduce((sum, char) => sum + characterWidth(char, fontSize), 0)));
   const upstreamWidth = Math.max(42, 25 + String(node.data?.upstreamCount || 0).length * 7);
   const downstreamWidth = Math.max(42, 25 + String(node.data?.downstreamCount || 0).length * 7);
   return {
-    radius, fontSize, lineHeight, lines, upstreamWidth, downstreamWidth,
-    halfWidth: Math.max(lineWidth / 2 + 8, (upstreamWidth + downstreamWidth + 5) / 2 + 4, radius + 12),
+    radius, fontSize, lineHeight, lines, upstreamWidth, downstreamWidth, labelOffset,
+    halfWidth: Math.max(lineWidth / 2 + 8, (upstreamWidth + downstreamWidth + 5) / 2 + 4, radius + (hasListing ? 16 : 12)),
     top: -radius - 26,
-    bottom: radius + 12 + lines.length * lineHeight + 4,
+    bottom: radius + labelOffset + lines.length * lineHeight + 4,
   };
 }
 

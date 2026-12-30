@@ -7,8 +7,8 @@ const shardCache = new Map();
 const inFlightCache = new Map();
 
 export function intelCompanyKey({ id, name } = {}) {
-  const cleanId = String(id || "").trim();
-  if (/^\d{8}$/.test(cleanId)) return cleanId;
+  const digits = String(id ?? "").replace(/\D/g, "");
+  if (digits && digits.length <= 8) return digits.padStart(8, "0");
   const cleanName = String(name || "").trim();
   return cleanName ? `NAME:${cleanName}` : "";
 }
@@ -38,16 +38,15 @@ async function decodeJsonOrGzip(res) {
   if (contentType.includes("application/json")) {
     return res.json();
   }
-  if (typeof DecompressionStream === "function" && res.body) {
-    try {
-      const ds = new DecompressionStream("gzip");
-      const text = await new Response(res.body.pipeThrough(ds)).text();
-      return JSON.parse(text);
-    } catch {
-      // Fallback to plain JSON text
-    }
+  const buf = new Uint8Array(await res.arrayBuffer());
+  const isGzip = buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b;
+  if (isGzip && typeof DecompressionStream === "function") {
+    const ds = new DecompressionStream("gzip");
+    const stream = new Blob([buf]).stream().pipeThrough(ds);
+    const text = await new Response(stream).text();
+    return JSON.parse(text);
   }
-  return JSON.parse(await res.text());
+  return JSON.parse(new TextDecoder("utf-8").decode(buf));
 }
 
 async function fetchShardJson(shard) {

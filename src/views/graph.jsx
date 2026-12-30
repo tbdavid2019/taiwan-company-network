@@ -212,7 +212,7 @@ function EntityAiDecision({ capital, connections, name }) {
   );
 }
 
-function EntityTenderIntelligence({ info, name }) {
+function EntityTenderIntelligence({ detailsLoaded = true, info, name }) {
   const tenderIntelUrl = taiwanTenderCompanyUrl({ id: info?.id, name });
   const [intel, setIntel] = useState(null);
   const [intelState, setIntelState] = useState("idle");
@@ -222,6 +222,10 @@ function EntityTenderIntelligence({ info, name }) {
     if (!info?.id && !name) {
       setIntel(null);
       setIntelState("idle");
+      return undefined;
+    }
+    if (!info?.id && !detailsLoaded) {
+      setIntelState("loading");
       return undefined;
     }
     setIntelState("loading");
@@ -239,7 +243,7 @@ function EntityTenderIntelligence({ info, name }) {
     return () => {
       active = false;
     };
-  }, [info?.id, name]);
+  }, [detailsLoaded, info?.id, name]);
 
   const stats = intel?.stats;
   const topRivals = Array.isArray(intel?.rivals) ? intel.rivals.slice(0, 2) : [];
@@ -253,7 +257,7 @@ function EntityTenderIntelligence({ info, name }) {
         </div>
         <span
           className="cursor-help font-mono text-xs text-muted-foreground/80"
-          title="資料來源：pcc-actions-probe 分片統計索引與政府電子採購網決標資料"
+          title="資料來源：政府電子採購網決標資料統計索引"
         >
           PCC Intel
         </span>
@@ -272,16 +276,16 @@ function EntityTenderIntelligence({ info, name }) {
             <div className="rounded-lg border border-border/60 bg-background px-2.5 py-1.5">
               <div className="text-xs text-muted-foreground">決標勝率</div>
               <div className="font-mono text-base font-semibold text-[#18765f]">
-                {stats.win_rate}%{" "}
+                {stats.win_rate != null ? `${stats.win_rate}%` : "-"}{" "}
                 <span className="text-xs font-normal text-muted-foreground">
-                  ({stats.wins}勝 / {stats.losses}負)
+                  ({stats.wins ?? 0}勝 / {stats.losses ?? 0}負)
                 </span>
               </div>
             </div>
             <div className="rounded-lg border border-border/60 bg-background px-2.5 py-1.5">
               <div className="text-xs text-muted-foreground">單一投標率</div>
               <div className="font-mono text-base font-semibold text-foreground">
-                {stats.single_bid_rate}%
+                {stats.single_bid_rate != null ? `${stats.single_bid_rate}%` : "-"}
               </div>
             </div>
             <div className="rounded-lg border border-border/60 bg-background px-2.5 py-1.5">
@@ -293,7 +297,7 @@ function EntityTenderIntelligence({ info, name }) {
             <div className="rounded-lg border border-border/60 bg-background px-2.5 py-1.5">
               <div className="text-xs text-muted-foreground">平均底價落點</div>
               <div className="font-mono text-sm font-semibold text-foreground">
-                {stats.floor_ratio_avg ? `${stats.floor_ratio_avg}%` : "未公開"}
+                {stats.floor_ratio_avg != null ? `${stats.floor_ratio_avg}%` : "未公開"}
               </div>
             </div>
           </div>
@@ -452,6 +456,7 @@ function EntityTwCompanyRegistry({ info }) {
 function ListingStockPill({ listing, showAlias = false }) {
   if (!listing) return null;
   const isTpex = listing.market === "TPEx";
+  const isTwse = listing.market === "TWSE";
   return (
     <Badge
       className={`shrink-0 font-mono text-xs ${
@@ -461,13 +466,13 @@ function ListingStockPill({ listing, showAlias = false }) {
       }`}
       variant="outline"
     >
-      {isTpex ? "上櫃" : "上市"} {listing.code}
+      {isTpex ? "上櫃" : isTwse ? "上市" : listing.market || "掛牌"} {listing.code}
       {showAlias && listing.alias ? ` ${listing.alias}` : ""}
     </Badge>
   );
 }
 
-function EntityDetails({ connections, details, listingsByName, name }) {
+function EntityDetails({ connections, details, detailsLoaded = true, listingsByName, name }) {
   const info = details?.[name];
   const listings = listingsByName?.get(name) || [];
   const ageYears = computeCompanyAgeYears(info?.設立);
@@ -554,6 +559,7 @@ function EntityDetails({ connections, details, listingsByName, name }) {
       ) : <p className="text-base leading-6 text-muted-foreground">This node is present in the relationship index but has no company detail record.</p>}
       <EntityTwCompanyRegistry info={info} />
       <EntityTenderIntelligence
+        detailsLoaded={detailsLoaded}
         info={info}
         name={name}
       />
@@ -852,7 +858,7 @@ function LocalRelationshipMap({ data, onNodeClick, onZoomChange, zoom }) {
               <g transform={`translate(${position.x} ${position.y + nodeRadius - 2})`}>
                 <rect fill="#2B251A" height="15" rx="7.5" stroke="#FFB010" strokeWidth="1" width="52" x="-26" y="0" />
                 <text fill="#FFB010" fontFamily="JetBrains Mono, Gen Jyuu Gothic, sans-serif" fontSize="9.5" fontWeight="700" textAnchor="middle" x="0" y="10.5">
-                  {listing.market === "TPEx" ? "櫃" : "市"}{listing.code}
+                  {listing.market === "TPEx" ? "櫃" : listing.market === "TWSE" ? "市" : ""}{listing.code}
                 </text>
               </g>
             )}
@@ -864,7 +870,7 @@ function LocalRelationshipMap({ data, onNodeClick, onZoomChange, zoom }) {
               <rect fill="#e7f6f1" height="18" rx="9" stroke="#a7e3d3" width={downstreamWidth} />
               <text fill="#18765f" fontFamily="JetBrains Mono, Gen Jyuu Gothic, sans-serif" fontSize="11" fontWeight="500" textAnchor="middle" x={downstreamWidth / 2} y="13">下 {downstreamCount}</text>
             </g>
-            <text fill={isRoot ? "#9a3412" : "#3f3933"} fontFamily="JetBrains Mono, Gen Jyuu Gothic, sans-serif" fontSize={fontSize} paintOrder="stroke" stroke="#faf8f5" strokeWidth="3" strokeLinejoin="round" fontWeight={isRoot ? 600 : 500} textAnchor="middle" x={position.x} y={position.y + nodeRadius + 12 + fontSize}>{labelLines.map((line, index) => <tspan dy={index === 0 ? 0 : lineHeight} key={index} x={position.x}>{line}</tspan>)}</text>
+            <text fill={isRoot ? "#9a3412" : "#3f3933"} fontFamily="JetBrains Mono, Gen Jyuu Gothic, sans-serif" fontSize={fontSize} paintOrder="stroke" stroke="#faf8f5" strokeWidth="3" strokeLinejoin="round" fontWeight={isRoot ? 600 : 500} textAnchor="middle" x={position.x} y={position.y + nodeRadius + (listing ? 24 : 12) + fontSize}>{labelLines.map((line, index) => <tspan dy={index === 0 ? 0 : lineHeight} key={index} x={position.x}>{line}</tspan>)}</text>
           </g>
         );
       })}
@@ -873,15 +879,25 @@ function LocalRelationshipMap({ data, onNodeClick, onZoomChange, zoom }) {
   );
 }
 
+function resolveCompanyFromQuery(requested, graphData, detailData, aliasData) {
+  const trimmed = String(requested || "").trim();
+  if (!trimmed) return "";
+  if (graphData?.[trimmed] || detailData?.[trimmed]) return trimmed;
+  const directAlias = aliasData?.[trimmed]?.[0]?.name || aliasData?.[trimmed.toUpperCase()]?.[0]?.name;
+  if (directAlias) return directAlias;
+  return trimmed;
+}
+
 function NetworkGraph() {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { rememberCompany, setCompanyDetails, setSelectedCompany } = useCompany();
   const graphShareRef = useRef(null);
-  const preparedShareRef = useRef(null);
+  const shareRequestIdRef = useRef(0);
   const [network, setNetwork] = useState({});
   const [details, setDetails] = useState({});
+  const [detailsLoaded, setDetailsLoaded] = useState(false);
   const [aliases, setAliases] = useState({});
   const [company, setCompany] = useState("");
   const [mode, setMode] = useState("both");
@@ -902,15 +918,21 @@ function NetworkGraph() {
   });
   const [error, setError] = useState("");
   const requestedCompany = searchParams.get("company") || location.state?.company;
+  const requestedCompanyRef = useRef(requestedCompany);
+  requestedCompanyRef.current = requestedCompany;
 
   useEffect(() => {
     let active = true;
     loadGraph().then((graphData) => {
       if (!active) return;
       setNetwork(graphData);
-      setCompany(requestedCompany || firstConnectedEntity(graphData));
+      const latestReq = requestedCompanyRef.current;
+      setCompany(latestReq || firstConnectedEntity(graphData));
       setIsLoading(false);
-      loadCompanyDetails().then((detailData) => active && setDetails(detailData)).catch(() => {});
+      loadCompanyDetails()
+        .then((detailData) => active && setDetails(detailData))
+        .catch(() => {})
+        .finally(() => active && setDetailsLoaded(true));
       loadCompanyAliases().then((aliasData) => active && setAliases(aliasData)).catch(() => {});
     }).catch((loadError) => {
       if (active) {
@@ -942,14 +964,21 @@ function NetworkGraph() {
   }, [aliases]);
 
   useEffect(() => {
-    if (Object.keys(network).length && requestedCompany) setCompany(requestedCompany);
-  }, [network, requestedCompany]);
+    if (!Object.keys(network).length) return;
+    if (requestedCompany) {
+      setCompany(resolveCompanyFromQuery(requestedCompany, network, details, aliases));
+    } else {
+      setCompany((prev) => prev || firstConnectedEntity(network));
+    }
+  }, [aliases, details, network, requestedCompany]);
 
   useEffect(() => {
+    shareRequestIdRef.current += 1;
     setExpandedNodes(new Set());
     setLocalZoom(1);
     setActiveNode(company || "");
     setShareMessage("");
+    setShareDialogState((curr) => (curr.isOpen ? { ...curr, isOpen: false, isUploading: false } : curr));
   }, [company, mode]);
 
   useEffect(() => {
@@ -1006,6 +1035,7 @@ function NetworkGraph() {
     setShareMessage("");
 
     if (!graphShareRef.current) return;
+    const requestId = ++shareRequestIdRef.current;
     setIsSharing(true);
 
     try {
@@ -1016,6 +1046,7 @@ function NetworkGraph() {
         filter: (node) => node?.dataset?.shareExclude !== "true",
         pixelRatio: Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)),
       });
+      if (shareRequestIdRef.current !== requestId) return;
       if (!blob) throw new Error("Unable to create graph image.");
 
       const pageUrl = typeof window !== "undefined" ? window.location.href : buildGraphShareUrl(company);
@@ -1037,32 +1068,53 @@ function NetworkGraph() {
         company,
         pageUrl,
       });
+      if (shareRequestIdRef.current !== requestId) return;
 
       if (boxResult.success) {
-        setShareDialogState((curr) => ({
-          ...curr,
-          imageUrl: boxResult.imageUrl,
-          shareUrl: boxResult.shareUrl,
-          isUploading: false,
-        }));
+        setShareDialogState((curr) => (
+          curr.isOpen
+            ? {
+                ...curr,
+                imageUrl: boxResult.imageUrl,
+                shareUrl: boxResult.shareUrl,
+                isUploading: false,
+              }
+            : curr
+        ));
       } else {
-        setShareDialogState((curr) => ({
-          ...curr,
-          uploadError: boxResult.error,
-          isUploading: false,
-        }));
+        setShareDialogState((curr) => (
+          curr.isOpen
+            ? {
+                ...curr,
+                uploadError: boxResult.error,
+                isUploading: false,
+              }
+            : curr
+        ));
       }
     } catch (shareError) {
-      if (shareError?.name !== "AbortError") {
+      if (shareRequestIdRef.current === requestId && shareError?.name !== "AbortError") {
         setShareMessage("無法產生分享圖片，請稍後再試。");
       }
     } finally {
-      setIsSharing(false);
+      if (shareRequestIdRef.current === requestId) {
+        setIsSharing(false);
+      }
     }
   };
 
   if (isLoading) return <div className="flex min-h-[70vh] flex-col items-center justify-center gap-3 text-muted-foreground"><LoaderCircle className="size-8 animate-spin text-[#9A3412]" /><p className="text-base">Loading relationship data…</p></div>;
   if (error) return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-6 text-base text-destructive">{error}</div>;
+
+  const rootNodeEdges = network[company] || { in: [], out: [] };
+  const hasOppositeEdges =
+    (mode === "invest" && (rootNodeEdges.out?.length || 0) > 0) ||
+    (mode === "outvest" && (rootNodeEdges.in?.length || 0) > 0);
+  const emptyGraphDescription = hasOppositeEdges
+    ? `${company} 在「${currentView?.label}」方向沒有關聯，可切換至「All relationships」查看另一側法人紀錄。`
+    : details[company]
+      ? `${company} 已有公司登記資料，但目前關係索引沒有可連出的法人代表紀錄，因此沒有邊可以畫出。`
+      : `目前索引中查無「${company}」的登記或法人代表關聯紀錄，請確認公司完整登記名稱或股票代號。`;
 
   return (
     <div className="company-network-page fade-in">
@@ -1129,7 +1181,7 @@ function NetworkGraph() {
                 <div className="max-w-sm rounded-2xl border border-border/80 bg-background/95 p-6 text-center shadow-sm">
                   <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-[#FFF0CC] text-[#9A3412]"><Building2 className="size-5" /></span>
                   <p className="mt-3 text-base font-semibold">尚無可視化的法人關係</p>
-                  <p className="mt-2 text-base leading-6 text-muted-foreground">{company} 已有公司登記資料，但目前關係索引沒有可連出的法人代表紀錄，因此沒有邊可以畫出。</p>
+                  <p className="mt-2 text-base leading-6 text-muted-foreground">{emptyGraphDescription}</p>
                 </div>
               </div>
             )}
@@ -1165,7 +1217,7 @@ function NetworkGraph() {
                 </Button>
               </CardHeader>
               <CardContent className="space-y-4 px-5 pb-5">
-                <EntityDetails connections={activeNodeConnections} details={details} listingsByName={listingsByName} name={activeNode} />
+                <EntityDetails connections={activeNodeConnections} details={details} detailsLoaded={detailsLoaded} listingsByName={listingsByName} name={activeNode} />
                 <Separator />
                 <ExpansionEntityList icon={ArrowDownLeft} label="Upstream entities" listingsByName={listingsByName} names={activeNodeConnections.incoming} tone="text-[#9A3412]" />
                 <ExpansionEntityList icon={ArrowUpRight} label="Downstream entities" listingsByName={listingsByName} names={activeNodeConnections.outgoing} tone="text-teal-700" />
@@ -1180,7 +1232,10 @@ function NetworkGraph() {
         imageUrl={shareDialogState.imageUrl}
         isOpen={shareDialogState.isOpen}
         isUploading={shareDialogState.isUploading}
-        onClose={() => setShareDialogState((curr) => ({ ...curr, isOpen: false }))}
+        onClose={() => {
+          shareRequestIdRef.current += 1;
+          setShareDialogState((curr) => ({ ...curr, isOpen: false, isUploading: false }));
+        }}
         pageUrl={typeof window !== "undefined" ? window.location.href : buildGraphShareUrl(company)}
         shareUrl={shareDialogState.shareUrl}
         uploadError={shareDialogState.uploadError}
