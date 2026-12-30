@@ -12,6 +12,81 @@ export function shardFileName(companyName) {
   return `${firstCharacter.codePointAt(0).toString(16)}.json`;
 }
 
+export function buildListedTaxIdIndex({ aliases, details, graph, generatedAt = null }) {
+  const byName = new Map();
+  for (const [lookup, records] of Object.entries(aliases || {})) {
+    for (const record of records || []) {
+      const code = String(record.code || "").trim();
+      const market = String(record.market || "").trim() || null;
+      const name = String(record.name || "").trim();
+      if (!code || !name) continue;
+      const detail = details?.[name];
+      const rawId = detail?.id ? String(detail.id).replace(/\D/g, "") : "";
+      if (!rawId || rawId.length > 8) continue;
+      const taxId = rawId.padStart(8, "0");
+      const current = byName.get(name) || {
+        tax_id: taxId,
+        code,
+        market,
+        symbol: market === "TPEx" ? `${code}.TWO` : `${code}.TW`,
+        alias: null,
+        name,
+        webUrl: `${SITE_URL}/graph?company=${encodeURIComponent(name)}`,
+      };
+      if (lookup !== code && !current.alias) {
+        current.alias = lookup;
+      }
+      byName.set(name, current);
+    }
+  }
+
+  const byTaxId = {};
+  for (const entry of [...byName.values()].sort((a, b) => a.code.localeCompare(b.code))) {
+    byTaxId[entry.tax_id] = entry;
+  }
+
+  const affiliatedByTaxId = {};
+  for (const [listedName, listedEntry] of byName.entries()) {
+    const children = graph?.[listedName]?.out || [];
+    for (const childName of children) {
+      if (byName.has(childName)) continue;
+      const detail = details?.[childName];
+      const rawId = detail?.id ? String(detail.id).replace(/\D/g, "") : "";
+      if (!rawId || rawId.length > 8) continue;
+      const childTaxId = rawId.padStart(8, "0");
+      if (byTaxId[childTaxId]) continue;
+      if (!affiliatedByTaxId[childTaxId]) {
+        affiliatedByTaxId[childTaxId] = {
+          tax_id: childTaxId,
+          name: childName,
+          webUrl: `${SITE_URL}/graph?company=${encodeURIComponent(childName)}`,
+          parents: [],
+        };
+      }
+      const parents = affiliatedByTaxId[childTaxId].parents;
+      if (!parents.some((p) => p.code === listedEntry.code)) {
+        parents.push({
+          tax_id: listedEntry.tax_id,
+          code: listedEntry.code,
+          market: listedEntry.market,
+          symbol: listedEntry.symbol,
+          alias: listedEntry.alias,
+          name: listedEntry.name,
+        });
+      }
+    }
+  }
+
+  return {
+    version: "1.0.0",
+    generatedAt,
+    count: Object.keys(byTaxId).length,
+    affiliatedCount: Object.keys(affiliatedByTaxId).length,
+    byTaxId,
+    affiliatedByTaxId,
+  };
+}
+
 export function buildCompanyShards({ aliases, details, graph }) {
   const aliasesByName = new Map();
   for (const [code, records] of Object.entries(aliases || {})) {
@@ -66,10 +141,12 @@ export function buildCompanyShards({ aliases, details, graph }) {
         "GET that shard URL relative to this index.",
         "Read data[exact registered company name] from the shard response.",
         "Use aliases.json to resolve TWSE or TPEx stock codes to registered company names.",
+        "Use listed-by-tax-id.json to map 8-digit company tax IDs to TWSE/TPEx stock tickers and listed parents.",
       ],
       imageFormat: "svg",
       imageDescription: "Pre-rendered direct relationship overview, up to 12 links per direction; imageUrl is null for companies without links.",
       aliases: "aliases.json",
+      listedByTaxId: "listed-by-tax-id.json",
       companyShards,
     },
     shards,
@@ -104,11 +181,18 @@ async function main() {
   const details = Object.assign({}, ...chunks.slice(0, manifest.chunks.length));
   const graph = Object.assign({}, ...chunks.slice(manifest.chunks.length));
   const { index, shards } = buildCompanyShards({ aliases: aliasPayload.aliases, details, graph });
+  const listedTaxIdPayload = buildListedTaxIdIndex({
+    aliases: aliasPayload.aliases,
+    details,
+    graph,
+    generatedAt: aliasPayload.generatedAt || new Date().toISOString(),
+  });
 
   await rm(outputDirectory, { force: true, recursive: true });
   await mkdir(path.join(outputDirectory, "companies"), { recursive: true });
   await writeFile(path.join(outputDirectory, "index.json"), JSON.stringify(index));
   await writeFile(path.join(outputDirectory, "aliases.json"), JSON.stringify(aliasPayload));
+  await writeFile(path.join(outputDirectory, "listed-by-tax-id.json"), JSON.stringify(listedTaxIdPayload));
 
   let imageCount = 0;
   for (const prefix of Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"))) {

@@ -6,6 +6,7 @@ import {
   Database,
   Network,
   Search,
+  TrendingUp,
   X,
 } from "lucide-react";
 
@@ -33,6 +34,23 @@ function NetworkStat({ icon: Icon, label, value }) {
   );
 }
 
+function ListingBadge({ listing }) {
+  if (!listing) return null;
+  const isTpex = listing.market === "TPEx";
+  return (
+    <Badge
+      className={`shrink-0 font-mono text-sm ${
+        isTpex
+          ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+          : "border-[#DDC58B] bg-[#FFF0CC] text-[#9A3412]"
+      }`}
+      variant="outline"
+    >
+      {isTpex ? "上櫃" : "上市"} {listing.code}
+    </Badge>
+  );
+}
+
 function CompanyCard({ aliases, listing, name, connected, hasCompanyRecord, onClick }) {
   return (
     <button
@@ -43,7 +61,7 @@ function CompanyCard({ aliases, listing, name, connected, hasCompanyRecord, onCl
       <span className="min-w-0">
         <span className="flex items-center gap-2">
           <span className="truncate text-base font-medium text-foreground">{name || "Unnamed entity"}</span>
-          {listing && <Badge className="shrink-0 font-mono text-base" variant="secondary">{listing.code}</Badge>}
+          <ListingBadge listing={listing} />
         </span>
         <span className="mt-1 flex items-center gap-1.5 text-base text-muted-foreground">
           <span className={`size-1.5 rounded-full ${connected ? "bg-emerald-500" : "bg-[#DDC58B]"}`} />
@@ -58,6 +76,13 @@ function CompanyCard({ aliases, listing, name, connected, hasCompanyRecord, onCl
   );
 }
 
+const MARKET_FILTERS = [
+  { id: "all", label: "全部實體" },
+  { id: "listed", label: "僅看上市櫃" },
+  { id: "TWSE", label: "上市 TWSE" },
+  { id: "TPEx", label: "上櫃 TPEx" },
+];
+
 function CompanyList() {
   const navigate = useNavigate();
   const { setCompanyDetails, setSelectedCompany } = useCompany();
@@ -65,6 +90,7 @@ function CompanyList() {
   const [details, setDetails] = useState({});
   const [aliases, setAliases] = useState({});
   const [query, setQuery] = useState("");
+  const [marketFilter, setMarketFilter] = useState("all");
   const [visibleCount, setVisibleCount] = useState(24);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -115,14 +141,6 @@ function CompanyList() {
     return [...graphNames, ...detailOnlyNames];
   }, [details, graph]);
 
-  const stats = useMemo(() => {
-    const connected = entities.filter((name) => {
-      const node = graph[name];
-      return node?.in?.length || node?.out?.length;
-    }).length;
-    return { total: entities.length, connected, companyRecords: Object.keys(details).length };
-  }, [details, entities, graph]);
-
   const aliasesByName = useMemo(() => {
     const index = new Map();
     Object.entries(aliases).forEach(([alias, records]) => {
@@ -151,6 +169,19 @@ function CompanyList() {
     return index;
   }, [aliases]);
 
+  const stats = useMemo(() => {
+    const connected = entities.filter((name) => {
+      const node = graph[name];
+      return node?.in?.length || node?.out?.length;
+    }).length;
+    return {
+      total: entities.length,
+      connected,
+      companyRecords: Object.keys(details).length,
+      listed: listingsByName.size,
+    };
+  }, [details, entities, graph, listingsByName]);
+
   const filteredEntities = useMemo(() => {
     const terms = deferredQuery
       .trim()
@@ -158,7 +189,12 @@ function CompanyList() {
       .split(/\s+/)
       .filter(Boolean);
 
-    const matches = !terms.length ? [...entities] : entities.filter((name) => {
+    const matches = entities.filter((name) => {
+      const companyListings = listingsByName.get(name) || [];
+      if (marketFilter === "listed" && companyListings.length === 0) return false;
+      if (marketFilter === "TWSE" && !companyListings.some((l) => l.market === "TWSE")) return false;
+      if (marketFilter === "TPEx" && !companyListings.some((l) => l.market === "TPEx")) return false;
+      if (!terms.length) return true;
       const normalized = name.toLocaleLowerCase();
       const companyAliases = aliasesByName.get(name) || [];
       return terms.every((term) => (
@@ -172,7 +208,7 @@ function CompanyList() {
       if (leftListing && rightListing) return leftListing.code.localeCompare(rightListing.code, "en", { numeric: true });
       return left.localeCompare(right, "zh-Hant");
     });
-  }, [aliasesByName, deferredQuery, entities, listingsByName]);
+  }, [aliasesByName, deferredQuery, entities, listingsByName, marketFilter]);
 
   const openEntity = (name) => {
     setSelectedCompany(name);
@@ -188,10 +224,11 @@ function CompanyList() {
         title="Explore companies and relationships"
       />
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <NetworkStat icon={Database} label="Searchable entities" value={stats.total} />
         <NetworkStat icon={Network} label="Connected entities" value={stats.connected} />
         <NetworkStat icon={Building2} label="Company records" value={stats.companyRecords} />
+        <NetworkStat icon={TrendingUp} label="上市櫃公司 (TWSE/TPEx)" value={stats.listed} />
       </div>
 
       <Card className="overflow-hidden">
@@ -203,8 +240,26 @@ function CompanyList() {
                 Company and entity index
               </CardTitle>
               <p className="mt-1 text-base text-muted-foreground">
-                {query ? `${filteredEntities.length.toLocaleString()} matches` : "Search company records and the relationship index"}
+                {query || marketFilter !== "all"
+                  ? `${filteredEntities.length.toLocaleString()} matches`
+                  : "Search company records and the relationship index"}
               </p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {MARKET_FILTERS.map((opt) => (
+                  <Button
+                    key={opt.id}
+                    onClick={() => {
+                      setMarketFilter(opt.id);
+                      setVisibleCount(24);
+                    }}
+                    size="sm"
+                    type="button"
+                    variant={marketFilter === opt.id ? "default" : "outline"}
+                  >
+                    {opt.label}
+                  </Button>
+                ))}
+              </div>
             </div>
             <form
               action="/index"

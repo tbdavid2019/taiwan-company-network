@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildCompanyShards, shardFileName } from "./build-static-api.mjs";
+import { buildCompanyShards, buildListedTaxIdIndex, shardFileName } from "./build-static-api.mjs";
 
 test("shardFileName uses the first Unicode code point", () => {
   assert.equal(shardFileName("中聯油脂股份有限公司"), "4e2d.json");
@@ -40,4 +40,29 @@ test("buildCompanyShards combines details, aliases, and relationships", () => {
     result.shards.get("台").data["台灣積體電路製造股份有限公司"].aliases,
     [{ code: "2330", market: "TWSE" }],
   );
+});
+
+test("buildListedTaxIdIndex maps direct listed companies and subsidiary parents by 8-digit tax ID", () => {
+  const idx = buildListedTaxIdIndex({
+    aliases: {
+      "5212": [{ code: "5212", market: "TPEx", name: "凌網科技股份有限公司" }],
+      "凌網": [{ code: "5212", market: "TPEx", name: "凌網科技股份有限公司" }],
+    },
+    details: {
+      "凌網科技股份有限公司": { id: "16541333" },
+      "凌網資訊股份有限公司": { id: "56610834" },
+    },
+    graph: {
+      "凌網科技股份有限公司": { in: [], out: ["凌網資訊股份有限公司"] },
+      "凌網資訊股份有限公司": { in: ["凌網科技股份有限公司"], out: [] },
+    },
+    generatedAt: "2026-12-30T00:00:00Z",
+  });
+
+  assert.equal(idx.count, 1);
+  assert.equal(idx.byTaxId["16541333"].code, "5212");
+  assert.equal(idx.byTaxId["16541333"].symbol, "5212.TWO");
+  assert.equal(idx.byTaxId["16541333"].alias, "凌網");
+  assert.equal(idx.affiliatedCount, 1);
+  assert.equal(idx.affiliatedByTaxId["56610834"].parents[0].code, "5212");
 });

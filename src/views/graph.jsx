@@ -32,7 +32,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { analyzeCompanyNode } from "@/lib/clefClient";
 import { buildGraphShareUrl, uploadGraphToBox } from "@/lib/boxShare";
-import { loadCompanyDetails, loadGraph } from "@/lib/companyData";
+import { loadCompanyAliases, loadCompanyDetails, loadGraph } from "@/lib/companyData";
 import { nodeSelectedOnPointerEnd, pointerMovementExceedsThreshold } from "@/lib/graphInteraction";
 import { layoutReadableGraph } from "@/lib/graphReadableLayout";
 import { calculateNodeRadii } from "@/lib/graphNodeSizing";
@@ -57,7 +57,7 @@ function firstConnectedEntity(network) {
   return Object.keys(network).find((name) => network[name]?.in?.length || network[name]?.out?.length) || Object.keys(network)[0] || "";
 }
 
-function makeGraphData(network, root, mode, details, expandedNodes) {
+function makeGraphData(network, root, mode, details, expandedNodes, listingsByName = new Map()) {
   const nodes = [];
   const edges = [];
   const nodeIds = new Set();
@@ -66,12 +66,14 @@ function makeGraphData(network, root, mode, details, expandedNodes) {
   const ensureNode = (id) => {
     if (!id || nodeIds.has(id)) return;
     nodeIds.add(id);
+    const listings = listingsByName.get(id) || [];
     nodes.push({
       id,
       data: {
         name: id,
         kind: details[id] ? "company" : "entity",
         isRoot: id === root,
+        listing: listings[0] || null,
         upstreamCount: network[id]?.in?.length || 0,
         downstreamCount: network[id]?.out?.length || 0,
       },
@@ -447,8 +449,27 @@ function EntityTwCompanyRegistry({ info }) {
   );
 }
 
-function EntityDetails({ connections, details, name }) {
+function ListingStockPill({ listing, showAlias = false }) {
+  if (!listing) return null;
+  const isTpex = listing.market === "TPEx";
+  return (
+    <Badge
+      className={`shrink-0 font-mono text-xs ${
+        isTpex
+          ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+          : "border-[#DDC58B] bg-[#FFF0CC] text-[#9A3412]"
+      }`}
+      variant="outline"
+    >
+      {isTpex ? "上櫃" : "上市"} {listing.code}
+      {showAlias && listing.alias ? ` ${listing.alias}` : ""}
+    </Badge>
+  );
+}
+
+function EntityDetails({ connections, details, listingsByName, name }) {
   const info = details?.[name];
+  const listings = listingsByName?.get(name) || [];
   const ageYears = computeCompanyAgeYears(info?.設立);
   const businessItems = Array.isArray(info?.營業項目) ? info.營業項目 : [];
   return (
@@ -461,10 +482,26 @@ function EntityDetails({ connections, details, name }) {
           <p className="break-words text-base font-semibold leading-6">{name}</p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <Badge variant="outline">{info ? "Company record" : "Network entity"}</Badge>
+            {listings.map((listing) => (
+              <ListingStockPill key={`${listing.market}-${listing.code}`} listing={listing} showAlias />
+            ))}
             {info?.id && (
               <span className="font-mono text-xs text-muted-foreground">統編 {String(info.id).padStart(8, "0")}</span>
             )}
           </div>
+          {listings.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+              <a
+                className="inline-flex items-center gap-1 font-medium text-[#9A3412] hover:underline"
+                href="https://stockdata.david888.com/"
+                rel="noreferrer"
+                target="_blank"
+              >
+                股市籌碼與走勢分析
+                <ExternalLink className="size-3" />
+              </a>
+            </div>
+          )}
         </div>
       </div>
       <EntityAiDecision
@@ -524,9 +561,13 @@ function EntityDetails({ connections, details, name }) {
   );
 }
 
-function ExpansionEntityList({ icon: Icon, label, names, tone }) {
+function ExpansionEntityList({ icon: Icon, label, listingsByName, names, tone }) {
   const [showAll, setShowAll] = useState(false);
   const visibleNames = showAll ? names : names.slice(0, 8);
+  const listedCount = useMemo(
+    () => names.filter((n) => (listingsByName?.get(n)?.length || 0) > 0).length,
+    [listingsByName, names],
+  );
 
   useEffect(() => setShowAll(false), [names]);
 
@@ -534,12 +575,27 @@ function ExpansionEntityList({ icon: Icon, label, names, tone }) {
     <div>
       <div className="mb-2 flex items-center justify-between gap-3 text-base">
         <span className="flex items-center gap-1.5 font-medium"><Icon className={`size-3.5 ${tone}`} />{label}</span>
-        <Badge variant="secondary">{names.length}</Badge>
+        <div className="flex items-center gap-1.5">
+          {listedCount > 0 && (
+            <Badge className="border-[#DDC58B] bg-[#FFF0CC] text-xs text-[#9A3412]" variant="outline">
+              上市櫃 {listedCount}
+            </Badge>
+          )}
+          <Badge variant="secondary">{names.length}</Badge>
+        </div>
       </div>
       {names.length === 0 ? <p className="text-base text-muted-foreground">No direct entities in this direction.</p> : (
         <>
           <ul className="space-y-1.5">
-            {visibleNames.map((name) => <li className="truncate rounded-md bg-muted/50 px-2 py-1.5 text-base" key={name}>{name}</li>)}
+            {visibleNames.map((name) => {
+              const listing = listingsByName?.get(name)?.[0];
+              return (
+                <li className="flex items-center justify-between gap-2 rounded-md bg-muted/50 px-2 py-1.5 text-base" key={name}>
+                  <span className="min-w-0 truncate">{name}</span>
+                  <ListingStockPill listing={listing} />
+                </li>
+              );
+            })}
           </ul>
           {names.length > 8 && <Button className="mt-2 h-7 px-2 text-base" onClick={() => setShowAll((value) => !value)} variant="ghost">{showAll ? "Show less" : `Show all ${names.length}`}</Button>}
         </>
@@ -760,6 +816,7 @@ function LocalRelationshipMap({ data, onNodeClick, onZoomChange, zoom }) {
         const label = String(node.data?.name || node.id);
         const geometry = readableLayout.geometries.get(node.id);
         const { radius: nodeRadius, fontSize, lineHeight, lines: labelLines, upstreamWidth, downstreamWidth } = geometry;
+        const listing = node.data?.listing;
         const upstreamCount = node.data?.upstreamCount || 0;
         const downstreamCount = node.data?.downstreamCount || 0;
         const badgeY = position.y - nodeRadius - 23;
@@ -779,7 +836,26 @@ function LocalRelationshipMap({ data, onNodeClick, onZoomChange, zoom }) {
             data-node-id={node.id}
             key={node.id}
           >
+            {listing && (
+              <circle
+                cx={position.x}
+                cy={position.y}
+                fill="none"
+                r={nodeRadius + 5}
+                stroke="#FFB010"
+                strokeDasharray={listing.market === "TPEx" ? "5 3" : undefined}
+                strokeWidth="2.5"
+              />
+            )}
             <circle cx={position.x} cy={position.y} fill={fill} r={nodeRadius} stroke="#fff" strokeWidth="3" />
+            {listing && (
+              <g transform={`translate(${position.x} ${position.y + nodeRadius - 2})`}>
+                <rect fill="#2B251A" height="15" rx="7.5" stroke="#FFB010" strokeWidth="1" width="52" x="-26" y="0" />
+                <text fill="#FFB010" fontFamily="JetBrains Mono, Gen Jyuu Gothic, sans-serif" fontSize="9.5" fontWeight="700" textAnchor="middle" x="0" y="10.5">
+                  {listing.market === "TPEx" ? "櫃" : "市"}{listing.code}
+                </text>
+              </g>
+            )}
             <g transform={`translate(${badgeLeft} ${badgeY})`}>
               <rect fill="#eef2ff" height="18" rx="9" stroke="#c7d2fe" width={upstreamWidth} />
               <text fill="#4f46e5" fontFamily="JetBrains Mono, Gen Jyuu Gothic, sans-serif" fontSize="11" fontWeight="500" textAnchor="middle" x={upstreamWidth / 2} y="13">上 {upstreamCount}</text>
@@ -806,6 +882,7 @@ function NetworkGraph() {
   const preparedShareRef = useRef(null);
   const [network, setNetwork] = useState({});
   const [details, setDetails] = useState({});
+  const [aliases, setAliases] = useState({});
   const [company, setCompany] = useState("");
   const [mode, setMode] = useState("both");
   const [expandedNodes, setExpandedNodes] = useState(() => new Set());
@@ -833,7 +910,8 @@ function NetworkGraph() {
       setNetwork(graphData);
       setCompany(requestedCompany || firstConnectedEntity(graphData));
       setIsLoading(false);
-      return loadCompanyDetails().then((detailData) => active && setDetails(detailData)).catch(() => {});
+      loadCompanyDetails().then((detailData) => active && setDetails(detailData)).catch(() => {});
+      loadCompanyAliases().then((aliasData) => active && setAliases(aliasData)).catch(() => {});
     }).catch((loadError) => {
       if (active) {
         setError(loadError.message || "Unable to load the network dataset.");
@@ -842,6 +920,26 @@ function NetworkGraph() {
     });
     return () => { active = false; };
   }, []);
+
+  const listingsByName = useMemo(() => {
+    const index = new Map();
+    Object.entries(aliases).forEach(([lookup, records]) => {
+      (records || []).forEach(({ code, market, name }) => {
+        if (!code || !name) return;
+        const current = index.get(name) || [];
+        let existing = current.find((r) => r.code === code && r.market === market);
+        if (!existing) {
+          existing = { code, market, alias: lookup !== code ? lookup : null };
+          current.push(existing);
+        } else if (!existing.alias && lookup !== code) {
+          existing.alias = lookup;
+        }
+        index.set(name, current);
+      });
+    });
+    index.forEach((records) => records.sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true })));
+    return index;
+  }, [aliases]);
 
   useEffect(() => {
     if (Object.keys(network).length && requestedCompany) setCompany(requestedCompany);
@@ -866,8 +964,8 @@ function NetworkGraph() {
   }, [company, requestedCompany]);
 
   const graphData = useMemo(
-    () => makeGraphData(network, company, mode, details, expandedNodes),
-    [company, details, expandedNodes, mode, network],
+    () => makeGraphData(network, company, mode, details, expandedNodes, listingsByName),
+    [company, details, expandedNodes, listingsByName, mode, network],
   );
 
   useEffect(() => {
@@ -1038,7 +1136,7 @@ function NetworkGraph() {
 
           </div>
             <div className="relationship-toolbar flex flex-wrap items-center justify-between gap-3 border-t border-border/70 bg-[#FFFDF7] px-4 py-2" data-share-exclude="true">
-              <div className="flex flex-wrap items-center gap-2 text-base text-muted-foreground"><span className="size-2 rounded-full bg-[#d97757]" /> Focus <span className="size-2 rounded-full bg-[#2f7d6d]" /> Company <span className="size-2 rounded-full bg-[#877666]" /> Entity <span>· 拖曳移動、雙指縮放</span></div>
+              <div className="flex flex-wrap items-center gap-2 text-base text-muted-foreground"><span className="size-2 rounded-full bg-[#d97757]" /> Focus <span className="size-2 rounded-full bg-[#2f7d6d]" /> Company <span className="size-2 rounded-full bg-[#877666]" /> Entity <span className="inline-block size-2.5 rounded-full border-2 border-[#FFB010]" /> 上市櫃 <span>· 拖曳移動、雙指縮放</span></div>
               <div className="flex gap-1"><Button aria-label="Zoom out" onClick={() => zoom(0.8)} size="icon" variant="ghost"><Minus /></Button><Button aria-label="Reset graph expansion" onClick={resetGraph} size="icon" variant="ghost"><RefreshCw /></Button><Button aria-label="Zoom in" onClick={() => zoom(1.2)} size="icon" variant="ghost"><Plus /></Button></div>
             </div>
           </CardContent>
@@ -1067,10 +1165,10 @@ function NetworkGraph() {
                 </Button>
               </CardHeader>
               <CardContent className="space-y-4 px-5 pb-5">
-                <EntityDetails connections={activeNodeConnections} details={details} name={activeNode} />
+                <EntityDetails connections={activeNodeConnections} details={details} listingsByName={listingsByName} name={activeNode} />
                 <Separator />
-                <ExpansionEntityList icon={ArrowDownLeft} label="Upstream entities" names={activeNodeConnections.incoming} tone="text-[#9A3412]" />
-                <ExpansionEntityList icon={ArrowUpRight} label="Downstream entities" names={activeNodeConnections.outgoing} tone="text-teal-700" />
+                <ExpansionEntityList icon={ArrowDownLeft} label="Upstream entities" listingsByName={listingsByName} names={activeNodeConnections.incoming} tone="text-[#9A3412]" />
+                <ExpansionEntityList icon={ArrowUpRight} label="Downstream entities" listingsByName={listingsByName} names={activeNodeConnections.outgoing} tone="text-teal-700" />
               </CardContent>
             </Card>
           )}
